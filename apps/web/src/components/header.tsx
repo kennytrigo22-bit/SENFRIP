@@ -1,0 +1,133 @@
+"use client";
+
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { motion, AnimatePresence } from "framer-motion";
+import { Home, Search, CirclePlus, ShoppingBag } from "lucide-react";
+import { ThemeToggle } from "@/components/theme-toggle";
+import { NotificationBell } from "@/components/notification-bell";
+import { MessagesBell } from "@/components/messages-bell";
+import { ProfileAvatar } from "@/components/profile-avatar";
+import { useCartCount } from "@/hooks/use-cart-count";
+import { AUTH_PREFIXES, BACK_OFFICE_PREFIXES } from "@/lib/route-groups";
+import { cn } from "@/lib/utils";
+
+const DESKTOP_NAV_ITEMS = [
+  { href: "/", label: "Accueil", icon: Home },
+  { href: "/vendeur/publier", label: "Vendre", icon: CirclePlus },
+  { href: "/panier", label: "Panier", icon: ShoppingBag },
+];
+
+function Logo({ className }: { className?: string }) {
+  return (
+    <motion.span
+      whileHover={{ scale: 1.03 }}
+      transition={{ duration: 0.2 }}
+      className={`inline-flex items-center gap-2 font-heading font-extrabold uppercase tracking-tight text-brand-600 ${className ?? ""}`}
+    >
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img src="/logo-senfrip-icon.png" alt="" className="h-7 w-7 flex-shrink-0 object-contain" />
+      Senfrip
+    </motion.span>
+  );
+}
+
+export function Header() {
+  const pathname = usePathname();
+  const cartCount = useCartCount();
+  const isAuth = AUTH_PREFIXES.some((prefix) => pathname.startsWith(prefix));
+  const isBackOffice = BACK_OFFICE_PREFIXES.some((prefix) => pathname.startsWith(prefix));
+
+  // Les pages d'authentification sont un flux autonome (maquette Stitch) —
+  // pas de header ni de barre de navigation du site.
+  if (isAuth) return null;
+
+  // Le back-office admin a sa propre coquille avec en-tête dédié
+  // (voir app/(admin)/layout.tsx) — pas de double en-tête ici.
+  if (isBackOffice) return null;
+
+  return (
+    <header className="sticky top-0 z-30 bg-surface/95 shadow-[0_2px_4px_rgba(0,0,0,0.05)] backdrop-blur">
+      {/* Barre mobile (< lg) — le menu principal est dans la barre du bas */}
+      <nav className="flex items-center justify-between px-5 py-4 lg:hidden">
+        <Link href="/">
+          <Logo className="text-xl font-bold" />
+        </Link>
+        <div className="flex items-center gap-2">
+          <ThemeToggle />
+          <MessagesBell />
+          <NotificationBell />
+          <Link
+            href="/panier"
+            aria-label="Panier"
+            className="flex h-10 w-10 items-center justify-center rounded-full bg-surface-soft text-ink"
+          >
+            <ShoppingBag size={20} strokeWidth={2} />
+          </Link>
+          <ProfileAvatar size={36} />
+        </div>
+      </nav>
+
+      {/* Barre desktop (>= lg) — menu complet en haut, pas de barre du bas */}
+      <nav className="mx-auto hidden h-20 max-w-7xl items-center justify-between gap-6 px-8 lg:flex">
+        <Link href="/" className="w-1/4 flex-shrink-0">
+          <Logo className="text-2xl font-bold" />
+        </Link>
+
+        <div className="flex w-2/4 justify-center">
+          <Link
+            href="/"
+            className="flex h-12 w-full max-w-lg items-center gap-2 rounded-full border border-border bg-surface-soft px-4 text-sm text-muted transition-colors hover:text-ink"
+          >
+            <Search size={18} strokeWidth={2} />
+            Rechercher des articles, des marques...
+          </Link>
+        </div>
+
+        <div className="flex w-1/4 items-center justify-end gap-5">
+          {DESKTOP_NAV_ITEMS.map(({ href, label, icon: Icon }) => {
+            const active = href === "/" ? pathname === "/" : pathname.startsWith(href);
+            return (
+              <Link
+                key={label}
+                href={href}
+                className={cn(
+                  "group relative flex flex-col items-center gap-1 text-xs font-bold transition-colors",
+                  active ? "text-brand-600" : "text-muted hover:text-brand-600",
+                )}
+              >
+                <span className="relative">
+                  <Icon size={20} strokeWidth={2} className="transition-transform group-hover:scale-110" />
+                  <AnimatePresence>
+                    {label === "Panier" && cartCount > 0 && (
+                      <motion.span
+                        key={cartCount}
+                        initial={{ scale: 0 }}
+                        animate={{ scale: 1 }}
+                        exit={{ scale: 0 }}
+                        className="absolute -right-2 -top-2 flex h-4 min-w-4 items-center justify-center rounded-full bg-accent-500 px-1 text-[10px] font-bold text-white"
+                      >
+                        {cartCount}
+                      </motion.span>
+                    )}
+                  </AnimatePresence>
+                </span>
+                {label}
+                {active && (
+                  <motion.span
+                    layoutId="desktop-nav-underline"
+                    className="absolute -bottom-2 h-0.5 w-full rounded-full bg-brand-600"
+                  />
+                )}
+              </Link>
+            );
+          })}
+          <MessagesBell />
+          <NotificationBell />
+          <ThemeToggle />
+          <ProfileAvatar size={36} />
+        </div>
+      </nav>
+    </header>
+  );
+}

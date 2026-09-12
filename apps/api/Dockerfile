@@ -1,0 +1,44 @@
+# syntax=docker/dockerfile:1
+
+FROM node:22-alpine AS base
+RUN corepack enable
+WORKDIR /repo
+
+# --- Dependencies ---
+FROM base AS deps
+COPY pnpm-workspace.yaml pnpm-lock.yaml package.json ./
+COPY apps/api/package.json apps/api/package.json
+COPY apps/web/package.json apps/web/package.json
+COPY packages/shared/package.json packages/shared/package.json
+RUN pnpm install --frozen-lockfile
+
+# --- Build ---
+FROM base AS build
+COPY --from=deps /repo/node_modules ./node_modules
+COPY --from=deps /repo/apps/api/node_modules ./apps/api/node_modules
+COPY --from=deps /repo/packages/shared/node_modules ./packages/shared/node_modules
+COPY . .
+RUN pnpm --filter @senfrip/shared build
+RUN pnpm --filter @senfrip/api exec prisma generate
+RUN pnpm --filter @senfrip/api build
+# Ne conserve que les dépendances de production dans node_modules pour
+# l'image finale (évite d'embarquer devDependencies : jest, eslint, etc.)
+RUN pnpm --filter @senfrip/api --prod deploy --legacy /repo/prod-api
+
+# --- Runtime ---
+FROM node:22-alpine AS runner
+WORKDIR /app
+ENV NODE_ENV=production
+RUN addgroup --system --gid 1001 nodejs && adduser --system --uid 1001 nestjs
+
+COPY --from=build --chown=nestjs:nodejs /repo/prod-api/node_modules ./node_modules
+COPY --from=build --chown=nestjs:nodejs /repo/apps/api/dist ./dist
+COPY --from=build --chown=nestjs:nodejs /repo/apps/api/prisma ./prisma
+COPY --from=build --chown=nestjs:nodejs /repo/apps/api/package.json ./package.json
+
+USER nestjs
+EXPOSE 4000
+ENV API_PORT=4000
+# Applique les migrations en attente puis démarre l'API — la base doit être
+# joignable au démarrage du conteneur (dépendance déclarée dans compose).
+CMD ["sh", "-c", "npx prisma migrate deploy && node dist/main.js"]

@@ -1,0 +1,81 @@
+"use client";
+
+import Link from "next/link";
+import { motion, type Variants } from "framer-motion";
+import { Store } from "lucide-react";
+import { FavoriteButton } from "@/components/favorite-button";
+import { LinkPendingOverlay } from "@/components/ui/link-pending-overlay";
+
+export interface ProductCardArticle {
+  id: string;
+  title: string;
+  price: number;
+  size?: string | null;
+  photos: { url: string }[];
+  grade: { label: string };
+  brand?: string | null;
+  seller?: { firstName: string | null; lastName: string | null } | null;
+  boostedUntil?: string | null;
+}
+
+export const cardEntrance: Variants = {
+  hidden: { opacity: 0, y: 16 },
+  show: { opacity: 1, y: 0, transition: { duration: 0.35, ease: [0.22, 1, 0.36, 1] } },
+};
+
+export function ProductCard({ article }: { article: ProductCardArticle }) {
+  const isBoosted = Boolean(article.boostedUntil && new Date(article.boostedUntil) > new Date());
+
+  return (
+    <motion.div variants={cardEntrance} whileHover={{ y: -4 }} transition={{ duration: 0.2 }}>
+      <Link href={`/produit/${article.id}`} className="group relative block">
+        <LinkPendingOverlay />
+        <div className="overflow-hidden rounded-card bg-surface shadow-soft transition-shadow group-hover:shadow-pop">
+          <div className="relative aspect-[3/4] w-full overflow-hidden bg-surface-soft">
+            {article.photos[0] && (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img
+                src={article.photos[0].url}
+                alt={article.title}
+                className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
+                loading="lazy"
+              />
+            )}
+            <div className="absolute right-2 top-2">
+              <FavoriteButton articleId={article.id} variant="floating" size="sm" />
+            </div>
+            {isBoosted && (
+              <span className="absolute left-2 top-2 rounded-full bg-accent-500 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-white">
+                Sponsorisé
+              </span>
+            )}
+          </div>
+          <div className="flex flex-col gap-1 p-2">
+            <span className="font-heading text-base font-bold text-ink">
+              {article.price.toLocaleString("fr-FR")} FCFA
+            </span>
+            <p className="truncate text-sm text-muted">{article.title}</p>
+            <div className="mt-0.5 flex items-center gap-1.5">
+              {article.size && (
+                <span className="rounded bg-surface-soft px-1.5 py-0.5 text-[11px] font-bold text-muted">
+                  {article.size}
+                </span>
+              )}
+              <span className="rounded bg-brand-50 px-1.5 py-0.5 text-[11px] font-bold text-brand-700 dark:bg-brand-900/30 dark:text-brand-300">
+                {article.grade.label}
+              </span>
+            </div>
+            {article.seller && (article.seller.firstName || article.seller.lastName) && (
+              <div className="mt-1 flex items-center gap-1 text-muted">
+                <Store size={12} strokeWidth={2} />
+                <span className="truncate text-xs">
+                  {article.seller.firstName} {article.seller.lastName?.charAt(0)}.
+                </span>
+              </div>
+            )}
+          </div>
+        </div>
+      </Link>
+    </motion.div>
+  );
+}

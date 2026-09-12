@@ -1,0 +1,115 @@
+// Enums d'état partagés entre l'API (Prisma) et le web (typage des réponses).
+// Ce fichier ne doit contenir que des états/structures de code, jamais une valeur
+// métier (délai, montant, pourcentage) — celles-ci vivent en base dans
+// `system_parameters` (voir §7.8 du cahier des charges) et sont lues à l'exécution.
+
+export enum UserRole {
+  BUYER = "BUYER",
+  SELLER = "SELLER",
+  ADMIN = "ADMIN",
+  POINT_RELAIS_AGENT = "POINT_RELAIS_AGENT",
+}
+
+export enum ArticleStatus {
+  BROUILLON = "BROUILLON",
+  EN_ATTENTE_MODERATION = "EN_ATTENTE_MODERATION",
+  EN_LIGNE = "EN_LIGNE",
+  RESERVE = "RESERVE",
+  VENDU = "VENDU",
+  RETIRE = "RETIRE",
+  REFUSE = "REFUSE",
+}
+
+export enum ReceptionMode {
+  DOMICILE = "DOMICILE",
+  POINT_RELAIS = "POINT_RELAIS",
+}
+
+export enum OrderStatus {
+  EN_ATTENTE_PAIEMENT = "EN_ATTENTE_PAIEMENT",
+  CONFIRMEE = "CONFIRMEE",
+  EN_COURS_CONSOLIDATION = "EN_COURS_CONSOLIDATION",
+  EN_COURS_LIVRAISON = "EN_COURS_LIVRAISON",
+  LIVREE_ATTENTE_VALIDATION = "LIVREE_ATTENTE_VALIDATION",
+  CONFORME_VALIDEE = "CONFORME_VALIDEE",
+  LITIGE_SIGNALE = "LITIGE_SIGNALE",
+  LIVRAISON_REFUSEE = "LIVRAISON_REFUSEE",
+  ANNULEE = "ANNULEE",
+}
+
+export enum SubOrderStatus {
+  EN_ATTENTE_DEPOT = "EN_ATTENTE_DEPOT",
+  DEPOSE_AU_POINT_RELAIS = "DEPOSE_AU_POINT_RELAIS",
+  EN_COURS_CONSOLIDATION = "EN_COURS_CONSOLIDATION",
+  EN_COURS_LIVRAISON = "EN_COURS_LIVRAISON",
+  LIVRE_ATTENTE_VALIDATION = "LIVRE_ATTENTE_VALIDATION",
+  CONFORME_VALIDE = "CONFORME_VALIDE",
+  LITIGE_SIGNALE = "LITIGE_SIGNALE",
+  RETIRE_EN_POINT_RELAIS = "RETIRE_EN_POINT_RELAIS",
+  LIVRAISON_REFUSEE = "LIVRAISON_REFUSEE",
+  ANNULEE = "ANNULEE",
+}
+
+export enum DisputeStatus {
+  SIGNALE = "SIGNALE",
+  EN_EXAMEN = "EN_EXAMEN",
+  REJETE = "REJETE",
+  FONDE_ATTENTE_RECUPERATION = "FONDE_ATTENTE_RECUPERATION",
+  ARTICLE_RECUPERE = "ARTICLE_RECUPERE",
+  REMBOURSE = "REMBOURSE",
+}
+
+export enum PayoutMethod {
+  WAVE = "WAVE",
+  ORANGE_MONEY = "ORANGE_MONEY",
+}
+
+export enum PaymentMethod {
+  CASH = "CASH",
+  WAVE = "WAVE",
+  ORANGE_MONEY = "ORANGE_MONEY",
+}
+
+export enum TransactionType {
+  CASH_COLLECTE = "CASH_COLLECTE",
+  COMMISSION_SENFRIP = "COMMISSION_SENFRIP",
+  REGLEMENT_VENDEUR = "REGLEMENT_VENDEUR",
+  REMBOURSEMENT_ACHETEUR = "REMBOURSEMENT_ACHETEUR",
+  FRAIS_LIVRAISON = "FRAIS_LIVRAISON",
+}
+
+export enum TransactionStatus {
+  EN_ATTENTE = "EN_ATTENTE",
+  CONFIRMEE = "CONFIRMEE",
+  ANNULEE = "ANNULEE",
+}
+
+export enum VendorIncidentType {
+  NON_DEPOT = "NON_DEPOT",
+  NON_RECUPERATION_LITIGE = "NON_RECUPERATION_LITIGE",
+}
+
+export enum VendorSanctionAction {
+  AVERTISSEMENT = "AVERTISSEMENT",
+  SUSPENSION = "SUSPENSION",
+  BANNISSEMENT = "BANNISSEMENT",
+}
+
+export enum CguCgvType {
+  CGU = "CGU",
+  CGV_VENDEUR = "CGV_VENDEUR",
+  CGV_ACHETEUR = "CGV_ACHETEUR",
+}
+
+export enum NotificationChannel {
+  SMS = "SMS",
+  EMAIL = "EMAIL",
+}
+
+export enum SystemParameterType {
+  INTEGER = "INTEGER",
+  DECIMAL = "DECIMAL",
+  BOOLEAN = "BOOLEAN",
+  STRING = "STRING",
+  JSON = "JSON",
+}

@@ -1,0 +1,480 @@
+import {
+  BadRequestException,
+  ConflictException,
+  ForbiddenException,
+  Inject,
+  Injectable,
+  NotFoundException,
+  UnauthorizedException,
+} from "@nestjs/common";
+import { JwtService } from "@nestjs/jwt";
+import { ConfigService } from "@nestjs/config";
+import * as argon2 from "argon2";
+import { AccountStatus, AdminRole, CguCgvType, OtpPurpose, User } from "@prisma/client";
+import { PrismaService } from "../../prisma/prisma.service";
+import { AgreementsService } from "../agreements/agreements.service";
+import { SMS_PROVIDER, SmsProvider } from "../../common/providers/sms/sms-provider.interface";
+import { EMAIL_PROVIDER, EmailProvider } from "../../common/providers/email/email-provider.interface";
+import { NotificationsService } from "../../notifications/notifications.service";
+import {
+  EMAIL_VERIFICATION_TTL_MS,
+  MAX_OTP_ATTEMPTS,
+  PASSWORD_RESET_TTL_MS,
+  PHONE_OTP_TTL_MS,
+  generateNumericOtp,
+  generateOpaqueToken,
+  generateRefreshTokenSecret,
+  hashCode,
+  parseDurationMs,
+} from "./auth.utils";
+import { RegisterDto } from "./dto/register.dto";
+import { LoginDto } from "./dto/login.dto";
+import { VerifyPhoneDto } from "./dto/verify-phone.dto";
+import { VerifyEmailDto } from "./dto/verify-email.dto";
+import { ResendPhoneOtpDto } from "./dto/resend-phone-otp.dto";
+import { ResendEmailVerificationDto } from "./dto/resend-email-verification.dto";
+import { RefreshTokenDto } from "./dto/refresh-token.dto";
+import { ForgotPasswordDto } from "./dto/forgot-password.dto";
+import { ResetPasswordDto } from "./dto/reset-password.dto";
+import { GoogleProfile } from "./strategies/google.strategy";
+
+const GENERIC_INVALID_CODE = "Code invalide ou expiré.";
+const GENERIC_INVALID_CREDENTIALS = "Identifiants invalides.";
+const PHONE_REGEX = /^\+221[0-9]{9}$/;
+
+interface TokenPair {
+  accessToken: string;
+  refreshToken: string;
+}
+
+@Injectable()
+export class AuthService {
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly jwtService: JwtService,
+    private readonly config: ConfigService,
+    private readonly agreementsService: AgreementsService,
+    @Inject(SMS_PROVIDER) private readonly smsProvider: SmsProvider,
+    @Inject(EMAIL_PROVIDER) private readonly emailProvider: EmailProvider,
+    private readonly notifications: NotificationsService,
+  ) {}
+
+  // --------------------------------------------------------------------
+  // Inscription
+  // --------------------------------------------------------------------
+
+  async register(dto: RegisterDto, ipAddress?: string) {
+    if (!dto.phone && !dto.email) {
+      throw new BadRequestException(
+        "Renseignez au moins un numéro de téléphone ou un email.",
+      );
+    }
+
+    if (dto.phone && (await this.prisma.user.findUnique({ where: { phone: dto.phone } }))) {
+      throw new ConflictException("Ce numéro de téléphone est déjà utilisé.");
+    }
+    if (dto.email && (await this.prisma.user.findUnique({ where: { email: dto.email } }))) {
+      throw new ConflictException("Cet email est déjà utilisé.");
+    }
+
+    const passwordHash = await argon2.hash(dto.password);
+    const user = await this.prisma.user.create({
+      data: {
+        phone: dto.phone,
+        email: dto.email,
+        passwordHash,
+        firstName: dto.firstName,
+        lastName: dto.lastName,
+      },
+    });
+
+    await this.agreementsService.accept(user.id, CguCgvType.CGU, ipAddress);
+
+    if (dto.phone) await this.sendPhoneOtp(user.id, dto.phone);
+    if (dto.email) await this.sendEmailVerificationLink(user.id, dto.email);
+
+    return {
+      userId: user.id,
+      message:
+        "Compte créé. Vérifiez votre téléphone et/ou votre email pour l'activer avant de vous connecter.",
+    };
+  }
+
+  // --------------------------------------------------------------------
+  // Vérification téléphone (OTP)
+  // --------------------------------------------------------------------
+
+  async resendPhoneOtp(dto: ResendPhoneOtpDto) {
+    const user = await this.prisma.user.findUnique({ where: { phone: dto.phone } });
+    if (!user) throw new NotFoundException("Aucun compte associé à ce numéro.");
+    if (user.phoneVerifiedAt) throw new BadRequestException("Ce numéro est déjà vérifié.");
+    await this.sendPhoneOtp(user.id, dto.phone);
+    return { message: "Un nouveau code a été envoyé par SMS." };
+  }
+
+  async verifyPhone(dto: VerifyPhoneDto) {
+    // Recherche par cible de l'OTP (pas par user.phone) : ceci couvre à la fois
+    // la vérification initiale à l'inscription (où target == user.phone déjà)
+    // et un changement de numéro en cours (où target est le NOUVEAU numéro,
+    // pas encore affecté à l'utilisateur).
+    const pending = await this.prisma.otpCode.findFirst({
+      where: { target: dto.phone, purpose: OtpPurpose.PHONE_VERIFICATION, consumedAt: null },
+      orderBy: { createdAt: "desc" },
+    });
+    if (!pending) throw new BadRequestException(GENERIC_INVALID_CODE);
+
+    const otp = await this.consumeOtp(pending.userId, OtpPurpose.PHONE_VERIFICATION, dto.code);
+    if (!otp) throw new BadRequestException(GENERIC_INVALID_CODE);
+
+    const updated = await this.prisma.user.update({
+      where: { id: otp.userId },
+      data: { phone: otp.target, phoneVerifiedAt: new Date() },
+    });
+
+    return this.buildVerificationResult(updated);
+  }
+
+  // Amorce un changement de numéro pour un utilisateur déjà connecté : envoie
+  // un code au NOUVEAU numéro, qui n'est affecté au compte qu'après
+  // confirmation via verifyPhone (même endpoint que l'inscription).
+  async requestPhoneChange(userId: string, newPhone: string) {
+    const existing = await this.prisma.user.findUnique({ where: { phone: newPhone } });
+    if (existing && existing.id !== userId) {
+      throw new ConflictException("Ce numéro est déjà utilisé par un autre compte.");
+    }
+    await this.sendPhoneOtp(userId, newPhone);
+    return { message: "Un code de vérification a été envoyé au nouveau numéro." };
+  }
+
+  async requestEmailChange(userId: string, newEmail: string) {
+    const existing = await this.prisma.user.findUnique({ where: { email: newEmail } });
+    if (existing && existing.id !== userId) {
+      throw new ConflictException("Cet email est déjà utilisé par un autre compte.");
+    }
+    await this.sendEmailVerificationLink(userId, newEmail);
+    return { message: "Un lien de vérification a été envoyé au nouvel email." };
+  }
+
+  // --------------------------------------------------------------------
+  // Vérification email (lien)
+  // --------------------------------------------------------------------
+
+  async resendEmailVerification(dto: ResendEmailVerificationDto) {
+    const user = await this.prisma.user.findUnique({ where: { email: dto.email } });
+    if (!user) throw new NotFoundException("Aucun compte associé à cet email.");
+    if (user.emailVerifiedAt) throw new BadRequestException("Cet email est déjà vérifié.");
+    await this.sendEmailVerificationLink(user.id, dto.email);
+    return { message: "Un nouveau lien de vérification a été envoyé par email." };
+  }
+
+  async verifyEmail(dto: VerifyEmailDto) {
+    const codeHash = hashCode(dto.token);
+    const otp = await this.prisma.otpCode.findFirst({
+      where: { purpose: OtpPurpose.EMAIL_VERIFICATION, codeHash, consumedAt: null },
+    });
+    if (!otp || otp.expiresAt < new Date()) {
+      throw new BadRequestException("Lien invalide ou expiré.");
+    }
+
+    await this.prisma.otpCode.update({
+      where: { id: otp.id },
+      data: { consumedAt: new Date() },
+    });
+    const updated = await this.prisma.user.update({
+      where: { id: otp.userId },
+      data: { email: otp.target, emailVerifiedAt: new Date() },
+    });
+
+    return this.buildVerificationResult(updated);
+  }
+
+  // --------------------------------------------------------------------
+  // Connexion / session
+  // --------------------------------------------------------------------
+
+  async login(dto: LoginDto) {
+    const user = await this.findByIdentifier(dto.identifier);
+    if (!user || !user.passwordHash) {
+      throw new UnauthorizedException(GENERIC_INVALID_CREDENTIALS);
+    }
+
+    const passwordValid = await argon2.verify(user.passwordHash, dto.password);
+    if (!passwordValid) throw new UnauthorizedException(GENERIC_INVALID_CREDENTIALS);
+
+    if (!this.isFullyVerified(user)) {
+      throw new ForbiddenException(
+        "Compte non vérifié. Vérifiez votre téléphone et/ou votre email avant de vous connecter.",
+      );
+    }
+    this.assertAccountActive(user);
+
+    const tokens = await this.issueTokenPair(user.id, user.isAdmin, user.adminRole);
+    return { user: this.toPublicUser(user), ...tokens };
+  }
+
+  async refresh(dto: RefreshTokenDto): Promise<TokenPair> {
+    const row = await this.consumeRefreshToken(dto.refreshToken);
+    const user = await this.prisma.user.findUnique({ where: { id: row.userId } });
+    if (!user) throw new UnauthorizedException("Session invalide.");
+    this.assertAccountActive(user);
+    return this.issueTokenPair(user.id, user.isAdmin, user.adminRole);
+  }
+
+  async logout(dto: RefreshTokenDto) {
+    const [id, secret] = dto.refreshToken.split(".");
+    if (id && secret) {
+      const row = await this.prisma.refreshToken.findUnique({ where: { id } });
+      if (row && !row.revokedAt && row.tokenHash === hashCode(secret)) {
+        await this.prisma.refreshToken.update({
+          where: { id },
+          data: { revokedAt: new Date() },
+        });
+      }
+    }
+    return { success: true };
+  }
+
+  // --------------------------------------------------------------------
+  // Mot de passe oublié
+  // --------------------------------------------------------------------
+
+  async forgotPassword(dto: ForgotPasswordDto) {
+    const user = await this.findByIdentifier(dto.identifier);
+    if (user) {
+      const code = generateNumericOtp();
+      const target = PHONE_REGEX.test(dto.identifier) ? user.phone! : user.email!;
+      await this.prisma.otpCode.create({
+        data: {
+          userId: user.id,
+          purpose: OtpPurpose.PASSWORD_RESET,
+          target,
+          codeHash: hashCode(code),
+          expiresAt: new Date(Date.now() + PASSWORD_RESET_TTL_MS),
+        },
+      });
+      const message = `Votre code de réinitialisation SENFRIP est ${code}. Il expire dans 30 minutes.`;
+      if (PHONE_REGEX.test(dto.identifier)) {
+        await this.smsProvider.send(target, message);
+      } else {
+        await this.emailProvider.send({
+          to: target,
+          subject: "Réinitialisation de votre mot de passe SENFRIP",
+          html: `<p>${message}</p>`,
+          text: message,
+        });
+      }
+    }
+    // Réponse générique dans tous les cas pour ne pas révéler l'existence d'un compte.
+    return {
+      message: "Si un compte existe pour cet identifiant, un code de réinitialisation a été envoyé.",
+    };
+  }
+
+  async resetPassword(dto: ResetPasswordDto) {
+    const user = await this.findByIdentifier(dto.identifier);
+    if (!user) throw new BadRequestException(GENERIC_INVALID_CODE);
+
+    const otp = await this.consumeOtp(user.id, OtpPurpose.PASSWORD_RESET, dto.code);
+    if (!otp) throw new BadRequestException(GENERIC_INVALID_CODE);
+
+    const passwordHash = await argon2.hash(dto.newPassword);
+    await this.prisma.user.update({ where: { id: user.id }, data: { passwordHash } });
+    await this.prisma.refreshToken.updateMany({
+      where: { userId: user.id, revokedAt: null },
+      data: { revokedAt: new Date() },
+    });
+
+    return { message: "Mot de passe mis à jour. Reconnectez-vous." };
+  }
+
+  // --------------------------------------------------------------------
+  // Google OAuth
+  // --------------------------------------------------------------------
+
+  async googleLogin(profile: GoogleProfile) {
+    let user = await this.prisma.user.findUnique({ where: { googleId: profile.googleId } });
+
+    if (!user) {
+      const existingByEmail = await this.prisma.user.findUnique({
+        where: { email: profile.email },
+      });
+      if (existingByEmail) {
+        user = await this.prisma.user.update({
+          where: { id: existingByEmail.id },
+          data: {
+            googleId: profile.googleId,
+            emailVerifiedAt: existingByEmail.emailVerifiedAt ?? new Date(),
+          },
+        });
+      } else {
+        user = await this.prisma.user.create({
+          data: {
+            googleId: profile.googleId,
+            email: profile.email,
+            firstName: profile.firstName,
+            lastName: profile.lastName,
+            avatarUrl: profile.avatarUrl,
+            emailVerifiedAt: new Date(),
+          },
+        });
+      }
+    }
+
+    this.assertAccountActive(user);
+    const needsCguAcceptance = !(await this.agreementsService.hasAccepted(
+      user.id,
+      CguCgvType.CGU,
+    ));
+    const tokens = await this.issueTokenPair(user.id, user.isAdmin, user.adminRole);
+    return { ...tokens, needsCguAcceptance };
+  }
+
+  // --------------------------------------------------------------------
+  // Aides internes
+  // --------------------------------------------------------------------
+
+  private async sendPhoneOtp(userId: string, phone: string) {
+    const code = generateNumericOtp();
+    await this.prisma.otpCode.create({
+      data: {
+        userId,
+        purpose: OtpPurpose.PHONE_VERIFICATION,
+        target: phone,
+        codeHash: hashCode(code),
+        expiresAt: new Date(Date.now() + PHONE_OTP_TTL_MS),
+      },
+    });
+    await this.smsProvider.send(
+      phone,
+      `Votre code de vérification SENFRIP est ${code}. Il expire dans 10 minutes.`,
+    );
+  }
+
+  private async sendEmailVerificationLink(userId: string, email: string) {
+    const token = generateOpaqueToken();
+    await this.prisma.otpCode.create({
+      data: {
+        userId,
+        purpose: OtpPurpose.EMAIL_VERIFICATION,
+        target: email,
+        codeHash: hashCode(token),
+        expiresAt: new Date(Date.now() + EMAIL_VERIFICATION_TTL_MS),
+      },
+    });
+    const link = `${this.config.get<string>("webAppUrl")}/verification-email?token=${token}`;
+    await this.emailProvider.send({
+      to: email,
+      subject: "Vérifiez votre email SENFRIP",
+      html: `<p>Cliquez sur le lien suivant pour vérifier votre email : <a href="${link}">${link}</a></p>`,
+      text: link,
+    });
+  }
+
+  private async consumeOtp(userId: string, purpose: OtpPurpose, submittedCode: string) {
+    const otp = await this.prisma.otpCode.findFirst({
+      where: { userId, purpose, consumedAt: null },
+      orderBy: { createdAt: "desc" },
+    });
+    if (!otp || otp.expiresAt < new Date() || otp.attempts >= MAX_OTP_ATTEMPTS) {
+      return null;
+    }
+    if (otp.codeHash !== hashCode(submittedCode)) {
+      await this.prisma.otpCode.update({
+        where: { id: otp.id },
+        data: { attempts: { increment: 1 } },
+      });
+      return null;
+    }
+    await this.prisma.otpCode.update({
+      where: { id: otp.id },
+      data: { consumedAt: new Date() },
+    });
+    return otp;
+  }
+
+  private async consumeRefreshToken(refreshToken: string) {
+    const [id, secret] = refreshToken.split(".");
+    if (!id || !secret) throw new UnauthorizedException("Session invalide.");
+
+    const row = await this.prisma.refreshToken.findUnique({ where: { id } });
+    if (!row || row.revokedAt || row.expiresAt < new Date() || row.tokenHash !== hashCode(secret)) {
+      throw new UnauthorizedException("Session invalide.");
+    }
+    // Rotation : le refresh token consommé est immédiatement révoqué.
+    await this.prisma.refreshToken.update({
+      where: { id },
+      data: { revokedAt: new Date() },
+    });
+    return row;
+  }
+
+  private async issueTokenPair(
+    userId: string,
+    isAdmin: boolean,
+    adminRole: AdminRole | null,
+  ): Promise<TokenPair> {
+    const accessToken = this.jwtService.sign(
+      { sub: userId, isAdmin, adminRole },
+      {
+        secret: this.config.get<string>("jwt.accessSecret"),
+        expiresIn: this.config.get<string>("jwt.accessExpiresIn"),
+      },
+    );
+
+    const refreshSecret = generateRefreshTokenSecret();
+    const refreshExpiresIn = this.config.get<string>("jwt.refreshExpiresIn")!;
+    const row = await this.prisma.refreshToken.create({
+      data: {
+        userId,
+        tokenHash: hashCode(refreshSecret),
+        expiresAt: new Date(Date.now() + parseDurationMs(refreshExpiresIn)),
+      },
+    });
+
+    return { accessToken, refreshToken: `${row.id}.${refreshSecret}` };
+  }
+
+  private async findByIdentifier(identifier: string): Promise<User | null> {
+    if (PHONE_REGEX.test(identifier)) {
+      return this.prisma.user.findUnique({ where: { phone: identifier } });
+    }
+    return this.prisma.user.findUnique({ where: { email: identifier } });
+  }
+
+  private isFullyVerified(user: User): boolean {
+    const phoneOk = !user.phone || !!user.phoneVerifiedAt;
+    const emailOk = !user.email || !!user.emailVerifiedAt;
+    return phoneOk && emailOk;
+  }
+
+  private assertAccountActive(user: User) {
+    if (user.accountStatus === AccountStatus.BANNED) {
+      throw new ForbiddenException("Ce compte a été banni.");
+    }
+    if (user.accountStatus === AccountStatus.SUSPENDED) {
+      throw new ForbiddenException("Ce compte est actuellement suspendu.");
+    }
+  }
+
+  private toPublicUser(user: User) {
+    const { passwordHash: _passwordHash, ...publicUser } = user;
+    return publicUser;
+  }
+
+  private async buildVerificationResult(user: User) {
+    if (!this.isFullyVerified(user)) {
+      return {
+        verified: true,
+        fullyVerified: false,
+        message: "Vérification enregistrée. Terminez la vérification de l'autre identifiant pour activer votre compte.",
+      };
+    }
+    const tokens = await this.issueTokenPair(user.id, user.isAdmin, user.adminRole);
+    await this.notifications.notifyUser(user.id, {
+      template: "account_verified",
+      subject: "Bienvenue sur SENFRIP !",
+      text: "Votre compte est vérifié. Vous pouvez désormais acheter et vendre en toute confiance sur SENFRIP.",
+    });
+    return { verified: true, fullyVerified: true, user: this.toPublicUser(user), ...tokens };
+  }
+}

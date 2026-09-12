@@ -1,0 +1,72 @@
+name: senfrip
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-senfrip}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-senfrip_dev_password}
+      POSTGRES_DB: ${POSTGRES_DB:-senfrip}
+    ports:
+      - "${POSTGRES_PORT:-5433}:5432"
+    volumes:
+      - ./docker-data/postgres:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-senfrip}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    ports:
+      - "${REDIS_PORT:-6380}:6379"
+    volumes:
+      - ./docker-data/redis:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  minio:
+    image: minio/minio:latest
+    restart: unless-stopped
+    command: server /data --console-address ":9001"
+    environment:
+      MINIO_ROOT_USER: ${S3_ACCESS_KEY_ID:-senfrip_minio}
+      MINIO_ROOT_PASSWORD: ${S3_SECRET_ACCESS_KEY:-senfrip_minio_dev_password}
+    ports:
+      - "${MINIO_API_PORT:-9000}:9000"
+      - "${MINIO_CONSOLE_PORT:-9001}:9001"
+    volumes:
+      - ./docker-data/minio:/data
+    healthcheck:
+      test: ["CMD", "mc", "ready", "local"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  # Crée automatiquement le bucket photos au démarrage (équivalent d'un "aws s3 mb" au premier lancement)
+  minio-init:
+    image: minio/mc:latest
+    depends_on:
+      minio:
+        condition: service_healthy
+    environment:
+      S3_BUCKET: ${S3_BUCKET:-senfrip-photos}
+      S3_ACCESS_KEY_ID: ${S3_ACCESS_KEY_ID:-senfrip_minio}
+      S3_SECRET_ACCESS_KEY: ${S3_SECRET_ACCESS_KEY:-senfrip_minio_dev_password}
+    # Seuls articles/ et avatars/ sont servis en lecture publique anonyme —
+    # disputes/, tickets/ et voice-notes/ restent privés (contenu
+    # potentiellement sensible), accessibles uniquement via URL pré-signée
+    # après vérification d'accès côté API (StorageService.toAccessibleUrl).
+    entrypoint: >
+      /bin/sh -c "
+      mc alias set local http://minio:9000 $$S3_ACCESS_KEY_ID $$S3_SECRET_ACCESS_KEY &&
+      (mc mb local/$$S3_BUCKET || true) &&
+      mc anonymous set download local/$$S3_BUCKET/articles &&
+      mc anonymous set download local/$$S3_BUCKET/avatars
+      "

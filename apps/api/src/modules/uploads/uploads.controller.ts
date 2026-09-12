@@ -1,0 +1,155 @@
+import {
+  BadRequestException,
+  Controller,
+  Post,
+  UploadedFile,
+  UploadedFiles,
+  UseGuards,
+  UseInterceptors,
+} from "@nestjs/common";
+import { FileInterceptor, FilesInterceptor } from "@nestjs/platform-express";
+import { Throttle } from "@nestjs/throttler";
+import { randomUUID } from "crypto";
+import sharp from "sharp";
+import { JwtAuthGuard } from "../../common/guards/jwt-auth.guard";
+import { CurrentUser, AuthenticatedUser } from "../../common/decorators/current-user.decorator";
+import { StorageService } from "../../storage/storage.service";
+import { ApiTags } from "@nestjs/swagger";
+
+const ALLOWED_MIME_TYPES = ["image/jpeg", "image/png", "image/webp"];
+const ALLOWED_AUDIO_MIME_TYPES = ["audio/webm", "audio/mp4", "audio/ogg", "audio/mpeg", "audio/wav"];
+const MAX_PHOTOS_PER_UPLOAD = 8;
+const MAX_FILE_SIZE_BYTES = 8 * 1024 * 1024;
+const MAX_AUDIO_SIZE_BYTES = 10 * 1024 * 1024;
+const MAX_DIMENSION_PX = 1600;
+const JPEG_QUALITY = 82;
+const AVATAR_SIZE_PX = 512;
+
+// Plus strict que la limite globale (120/min) : chaque upload coûte du CPU
+// (recompression sharp) et de l'espace de stockage — sans ce plafond dédié,
+// un compte compromis pourrait saturer le disque en quelques secondes
+// (jusqu'à 8 Mo × 8 fichiers par appel).
+const UPLOAD_THROTTLE = { default: { limit: 20, ttl: 60_000 } };
+
+@UseGuards(JwtAuthGuard)
+@Throttle(UPLOAD_THROTTLE)
+@ApiTags("Uploads")
+@Controller("uploads")
+export class UploadsController {
+  constructor(private readonly storage: StorageService) {}
+
+  @Post("article-photos")
+  @UseInterceptors(
+    FilesInterceptor("files", MAX_PHOTOS_PER_UPLOAD, { limits: { fileSize: MAX_FILE_SIZE_BYTES } }),
+  )
+  async uploadArticlePhotos(
+    @UploadedFiles() files: Express.Multer.File[],
+    @CurrentUser() user: AuthenticatedUser,
+  ) {
+    const urls = await this.processAndUpload(files, `articles/${user.id}`);
+    return { urls };
+  }
+
+  // Photos jointes à un signalement de litige (§7.7 — description et photos
+  // obligatoires), comparées par l'admin aux photos publiées par le vendeur.
+  @Post("dispute-photos")
+  @UseInterceptors(
+    FilesInterceptor("files", MAX_PHOTOS_PER_UPLOAD, { limits: { fileSize: MAX_FILE_SIZE_BYTES } }),
+  )
+  async uploadDisputePhotos(
+    @UploadedFiles() files: Express.Multer.File[],
+    @CurrentUser() user: AuthenticatedUser,
+  ) {
+    const urls = await this.processAndUpload(files, `disputes/${user.id}`);
+    // `url` (stable, à soumettre avec le litige) diffère de `previewUrl`
+    // (pré-signée, pour l'aperçu immédiat) car ce préfixe est privé — voir
+    // StorageService.
+    const previewUrls = await Promise.all(urls.map((url) => this.storage.toAccessibleUrl(url)));
+    return { urls, previewUrls };
+  }
+
+  // Photos jointes à un ticket support (message initial ou réponse).
+  @Post("ticket-photos")
+  @UseInterceptors(
+    FilesInterceptor("files", MAX_PHOTOS_PER_UPLOAD, { limits: { fileSize: MAX_FILE_SIZE_BYTES } }),
+  )
+  async uploadTicketPhotos(
+    @UploadedFiles() files: Express.Multer.File[],
+    @CurrentUser() user: AuthenticatedUser,
+  ) {
+    const urls = await this.processAndUpload(files, `tickets/${user.id}`);
+    const previewUrls = await Promise.all(urls.map((url) => this.storage.toAccessibleUrl(url)));
+    return { urls, previewUrls };
+  }
+
+  // Note vocale jointe à un ticket support — stockée telle quelle (pas de
+  // recompression audio, contrairement aux photos).
+  @Post("voice-note")
+  @UseInterceptors(FileInterceptor("file", { limits: { fileSize: MAX_AUDIO_SIZE_BYTES } }))
+  async uploadVoiceNote(@UploadedFile() file: Express.Multer.File, @CurrentUser() user: AuthenticatedUser) {
+    if (!file) {
+      throw new BadRequestException("Aucun enregistrement envoyé.");
+    }
+    if (!ALLOWED_AUDIO_MIME_TYPES.includes(file.mimetype)) {
+      throw new BadRequestException("Format audio non supporté.");
+    }
+
+    const extension = file.mimetype.split("/")[1]?.split(";")[0] ?? "webm";
+    const key = `voice-notes/${user.id}/${randomUUID()}.${extension}`;
+    const url = await this.storage.upload(key, file.buffer, file.mimetype);
+    const previewUrl = await this.storage.toAccessibleUrl(url);
+    return { url, previewUrl };
+  }
+
+  @Post("avatar")
+  @UseInterceptors(FileInterceptor("file", { limits: { fileSize: MAX_FILE_SIZE_BYTES } }))
+  async uploadAvatar(@UploadedFile() file: Express.Multer.File, @CurrentUser() user: AuthenticatedUser) {
+    if (!file) {
+      throw new BadRequestException("Aucune photo envoyée.");
+    }
+    if (!ALLOWED_MIME_TYPES.includes(file.mimetype)) {
+      throw new BadRequestException("Format de fichier non supporté (JPEG, PNG ou WebP uniquement).");
+    }
+
+    const compressed = await sharp(file.buffer)
+      .rotate()
+      .resize({ width: AVATAR_SIZE_PX, height: AVATAR_SIZE_PX, fit: "cover" })
+      .jpeg({ quality: JPEG_QUALITY })
+      .toBuffer();
+
+    const key = `avatars/${user.id}/${randomUUID()}.jpg`;
+    const url = await this.storage.upload(key, compressed, "image/jpeg");
+    return { url };
+  }
+
+  private async processAndUpload(files: Express.Multer.File[], keyPrefix: string) {
+    if (!files || files.length === 0) {
+      throw new BadRequestException("Aucune photo envoyée.");
+    }
+    for (const file of files) {
+      if (!ALLOWED_MIME_TYPES.includes(file.mimetype)) {
+        throw new BadRequestException(
+          "Format de fichier non supporté (JPEG, PNG ou WebP uniquement).",
+        );
+      }
+    }
+
+    return Promise.all(
+      files.map(async (file) => {
+        const compressed = await sharp(file.buffer)
+          .rotate()
+          .resize({
+            width: MAX_DIMENSION_PX,
+            height: MAX_DIMENSION_PX,
+            fit: "inside",
+            withoutEnlargement: true,
+          })
+          .jpeg({ quality: JPEG_QUALITY })
+          .toBuffer();
+
+        const key = `${keyPrefix}/${randomUUID()}.jpg`;
+        return this.storage.upload(key, compressed, "image/jpeg");
+      }),
+    );
+  }
+}

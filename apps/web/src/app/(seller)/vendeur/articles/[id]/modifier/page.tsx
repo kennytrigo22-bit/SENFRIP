@@ -1,0 +1,444 @@
+"use client";
+
+import { ChangeEvent, FormEvent, useEffect, useMemo, useState } from "react";
+import { useParams, useRouter } from "next/navigation";
+import { Camera, X } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Input, Label, FieldError } from "@/components/ui/input";
+import { Alert } from "@/components/ui/alert";
+import { PageHeader } from "@/components/page-header";
+import { apiPublic, apiProxy, ApiError } from "@/lib/api";
+
+const selectClass =
+  "h-12 w-full rounded-2xl border border-neutral-200 bg-surface px-4 text-sm focus:border-brand-600 focus:outline-none focus:ring-2 focus:ring-brand-100";
+
+const NOT_EDITABLE_STATUSES = ["VENDU", "RESERVE"];
+
+interface Category {
+  id: string;
+  parentId: string | null;
+  name: string;
+  requiresSize: boolean;
+  requiresBrand: boolean;
+}
+
+interface Grade {
+  id: string;
+  label: string;
+  description: string;
+}
+
+interface Brand {
+  id: string;
+  name: string;
+}
+
+interface MyArticle {
+  id: string;
+  categoryId: string;
+  gradeId: string;
+  title: string;
+  description: string;
+  brand: string | null;
+  size: string | null;
+  price: number;
+  quantityAvailable: number;
+  status: string;
+  photos: { url: string }[];
+}
+
+export default function EditArticlePage() {
+  const { id } = useParams<{ id: string }>();
+  const router = useRouter();
+  const [categories, setCategories] = useState<Category[]>([]);
+  const [grades, setGrades] = useState<Grade[]>([]);
+  const [brands, setBrands] = useState<Brand[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [notFound, setNotFound] = useState(false);
+  const [blockedStatus, setBlockedStatus] = useState<string | null>(null);
+
+  const [parentCategoryId, setParentCategoryId] = useState("");
+  const [categoryId, setCategoryId] = useState("");
+  const [gradeId, setGradeId] = useState("");
+  const [title, setTitle] = useState("");
+  const [description, setDescription] = useState("");
+  const [brand, setBrand] = useState("");
+  const [size, setSize] = useState("");
+  const [price, setPrice] = useState("");
+  const [quantity, setQuantity] = useState("1");
+
+  const [rates, setRates] = useState<{ commissionRatePercent: number; vendorSharePercent: number } | null>(null);
+  const [photos, setPhotos] = useState<{ url: string; uploading: boolean }[]>([]);
+  const [uploadError, setUploadError] = useState<string | null>(null);
+
+  const [error, setError] = useState<string | null>(null);
+  const [submitting, setSubmitting] = useState(false);
+
+  useEffect(() => {
+    apiPublic("/categories").then(setCategories).catch(() => setCategories([]));
+    apiPublic("/brands").then(setBrands).catch(() => setBrands([]));
+    apiPublic("/articles/pricing?price=1000").then(setRates).catch(() => undefined);
+
+    apiProxy("/articles/mine")
+      .then((articles: MyArticle[]) => {
+        const article = articles.find((a) => a.id === id);
+        if (!article) {
+          setNotFound(true);
+          return;
+        }
+        if (NOT_EDITABLE_STATUSES.includes(article.status)) {
+          setBlockedStatus(article.status);
+          return;
+        }
+        setCategoryId(article.categoryId);
+        setGradeId(article.gradeId);
+        setTitle(article.title);
+        setDescription(article.description);
+        setBrand(article.brand ?? "");
+        setSize(article.size ?? "");
+        setPrice(String(article.price));
+        setQuantity(String(article.quantityAvailable));
+        setPhotos(article.photos.map((p) => ({ url: p.url, uploading: false })));
+      })
+      .catch(() => setNotFound(true))
+      .finally(() => setLoading(false));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [id]);
+
+  // Une fois les catégories chargées et la catégorie de l'article connue,
+  // pré-sélectionne la catégorie parente correspondante — ou la catégorie
+  // elle-même si c'est déjà une racine sans sous-catégorie (ex. "Meubles").
+  useEffect(() => {
+    if (!categoryId || categories.length === 0) return;
+    const cat = categories.find((c) => c.id === categoryId);
+    setParentCategoryId(cat?.parentId ?? categoryId);
+  }, [categoryId, categories]);
+
+  // Les grades applicables dépendent de la catégorie — rechargés à chaque
+  // changement, avec réinitialisation si la sélection courante n'est plus
+  // valable (la sélection initiale de l'article reste toujours valable
+  // puisqu'elle l'était déjà à sa création/dernière modification).
+  useEffect(() => {
+    if (!categoryId) {
+      setGrades([]);
+      return;
+    }
+    apiPublic(`/grades?categoryId=${categoryId}`)
+      .then((result: Grade[]) => {
+        setGrades(result);
+        setGradeId((current) => (result.some((g) => g.id === current) ? current : ""));
+      })
+      .catch(() => setGrades([]));
+  }, [categoryId]);
+
+  const parentCategories = useMemo(() => categories.filter((c) => !c.parentId), [categories]);
+  const subCategories = useMemo(
+    () => categories.filter((c) => c.parentId === parentCategoryId),
+    [categories, parentCategoryId],
+  );
+  const selectedCategory = useMemo(
+    () => categories.find((c) => c.id === categoryId),
+    [categories, categoryId],
+  );
+
+  const priceNumber = parseInt(price, 10) || 0;
+  const commissionAmount =
+    rates && priceNumber > 0 ? Math.round((priceNumber * rates.commissionRatePercent) / 100) : 0;
+  const sellerNetAmount = priceNumber > 0 ? priceNumber - commissionAmount : 0;
+
+  async function handlePhotoChange(e: ChangeEvent<HTMLInputElement>) {
+    const files = Array.from(e.target.files ?? []);
+    if (files.length === 0) return;
+    setUploadError(null);
+
+    const placeholders = files.map(() => ({ url: "", uploading: true }));
+    setPhotos((prev) => [...prev, ...placeholders]);
+
+    const formData = new FormData();
+    files.forEach((file) => formData.append("files", file));
+
+    try {
+      const result = await apiProxy("/uploads/article-photos", { method: "POST", body: formData });
+      setPhotos((prev) => {
+        const withoutPlaceholders = prev.filter((p) => !p.uploading || p.url);
+        return [...withoutPlaceholders, ...result.urls.map((url: string) => ({ url, uploading: false }))];
+      });
+    } catch (err) {
+      setPhotos((prev) => prev.filter((p) => p.url));
+      setUploadError(err instanceof ApiError ? err.message : "Échec de l'envoi des photos.");
+    } finally {
+      e.target.value = "";
+    }
+  }
+
+  function removePhoto(url: string) {
+    setPhotos((prev) => prev.filter((p) => p.url !== url));
+  }
+
+  async function handleSubmit(e: FormEvent) {
+    e.preventDefault();
+    setError(null);
+
+    const photoUrls = photos.filter((p) => p.url).map((p) => p.url);
+    if (photoUrls.length === 0) {
+      setError("Ajoutez au moins une photo.");
+      return;
+    }
+    if (!categoryId) {
+      setError("Choisissez une catégorie et une sous-catégorie.");
+      return;
+    }
+
+    setSubmitting(true);
+    try {
+      await apiProxy(`/articles/${id}`, {
+        method: "PATCH",
+        body: JSON.stringify({
+          categoryId,
+          gradeId,
+          title,
+          description,
+          brand: brand || undefined,
+          size: size || undefined,
+          price: priceNumber,
+          photoUrls,
+          quantity: parseInt(quantity, 10) || 1,
+        }),
+      });
+      router.push("/vendeur/articles?modifie=1");
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : "Une erreur est survenue.");
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
+  if (loading) {
+    return (
+      <main className="mx-auto w-full max-w-2xl px-5 py-6 lg:px-8 lg:py-10">
+        <PageHeader title="Modifier l'article" backHref="/vendeur/articles" />
+        <p className="text-sm text-muted">Chargement...</p>
+      </main>
+    );
+  }
+
+  if (notFound) {
+    return (
+      <main className="mx-auto w-full max-w-2xl px-5 py-6 lg:px-8 lg:py-10">
+        <PageHeader title="Modifier l'article" backHref="/vendeur/articles" />
+        <Alert variant="danger">Cet article est introuvable.</Alert>
+      </main>
+    );
+  }
+
+  if (blockedStatus) {
+    return (
+      <main className="mx-auto w-full max-w-2xl px-5 py-6 lg:px-8 lg:py-10">
+        <PageHeader title="Modifier l'article" backHref="/vendeur/articles" />
+        <Alert variant="danger">
+          Un article {blockedStatus === "VENDU" ? "vendu" : "réservé"} ne peut plus être modifié.
+        </Alert>
+      </main>
+    );
+  }
+
+  return (
+    <main className="mx-auto w-full max-w-2xl px-5 py-6 lg:px-8 lg:py-10">
+      <PageHeader title="Modifier l'article" backHref="/vendeur/articles" />
+      <p className="mb-6 text-sm text-neutral-500">
+        Les modifications repassent l&apos;article en modération si celle-ci est active.
+      </p>
+
+      <form onSubmit={handleSubmit} className="space-y-4 lg:rounded-card lg:border lg:border-border lg:bg-surface lg:p-8 lg:shadow-soft">
+        <div>
+          <Label>Photos ({photos.filter((p) => p.url).length}/8, 1 minimum, 3 à 5 recommandées)</Label>
+          <div className="flex flex-wrap gap-2">
+            {photos.map((p, i) =>
+              p.uploading ? (
+                <div
+                  key={`uploading-${i}`}
+                  className="flex h-20 w-20 items-center justify-center rounded-2xl bg-neutral-100 text-xs text-neutral-400"
+                >
+                  ...
+                </div>
+              ) : (
+                <div key={p.url} className="relative h-20 w-20 overflow-hidden rounded-2xl">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={p.url} alt="" className="h-full w-full object-cover" />
+                  <button
+                    type="button"
+                    onClick={() => removePhoto(p.url)}
+                    aria-label="Retirer la photo"
+                    className="absolute right-1 top-1 flex h-5 w-5 items-center justify-center rounded-full bg-black/60 text-white"
+                  >
+                    <X size={12} strokeWidth={2.5} />
+                  </button>
+                </div>
+              ),
+            )}
+            {photos.filter((p) => p.url).length < 8 && (
+              <label className="flex h-20 w-20 cursor-pointer flex-col items-center justify-center gap-1 rounded-2xl border-2 border-dashed border-neutral-200 text-neutral-400">
+                <Camera size={20} strokeWidth={2} />
+                <span className="text-[10px] font-semibold">Ajouter</span>
+                <input
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp"
+                  multiple
+                  onChange={handlePhotoChange}
+                  className="hidden"
+                />
+              </label>
+            )}
+          </div>
+          <FieldError message={uploadError ?? undefined} />
+        </div>
+
+        <div>
+          <Label htmlFor="title">Titre</Label>
+          <Input id="title" value={title} onChange={(e) => setTitle(e.target.value)} required />
+        </div>
+
+        <div>
+          <Label htmlFor="description">Description</Label>
+          <textarea
+            id="description"
+            value={description}
+            onChange={(e) => setDescription(e.target.value)}
+            required
+            rows={3}
+            className="w-full rounded-2xl border border-neutral-200 bg-surface px-4 py-3 text-sm focus:border-brand-600 focus:outline-none focus:ring-2 focus:ring-brand-100"
+          />
+        </div>
+
+        <div className="grid grid-cols-2 gap-3">
+          <div>
+            <Label htmlFor="category">Catégorie</Label>
+            <select
+              id="category"
+              value={parentCategoryId}
+              onChange={(e) => {
+                const nextParentId = e.target.value;
+                setParentCategoryId(nextParentId);
+                // Une catégorie racine sans sous-catégorie (ex. "Meubles")
+                // est directement sélectionnable.
+                const hasChildren = categories.some((c) => c.parentId === nextParentId);
+                setCategoryId(hasChildren ? "" : nextParentId);
+              }}
+              required
+              className={selectClass}
+            >
+              <option value="">—</option>
+              {parentCategories.map((c) => (
+                <option key={c.id} value={c.id}>
+                  {c.name}
+                </option>
+              ))}
+            </select>
+          </div>
+          {subCategories.length > 0 && (
+            <div>
+              <Label htmlFor="subcategory">Sous-catégorie</Label>
+              <select
+                id="subcategory"
+                value={categoryId}
+                onChange={(e) => setCategoryId(e.target.value)}
+                required
+                className={selectClass}
+              >
+                <option value="">—</option>
+                {subCategories.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.name}
+                  </option>
+                ))}
+              </select>
+            </div>
+          )}
+        </div>
+
+        <div className="grid grid-cols-2 gap-3">
+          {selectedCategory?.requiresSize && (
+            <div>
+              <Label htmlFor="size">Taille</Label>
+              <Input id="size" value={size} onChange={(e) => setSize(e.target.value)} required />
+            </div>
+          )}
+          <div className={selectedCategory?.requiresSize ? "" : "col-span-2"}>
+            <Label htmlFor="brand">Marque {selectedCategory?.requiresBrand ? "" : "(optionnel)"}</Label>
+            <Input
+              id="brand"
+              list="brand-suggestions"
+              value={brand}
+              onChange={(e) => setBrand(e.target.value)}
+              required={selectedCategory?.requiresBrand}
+            />
+            <datalist id="brand-suggestions">
+              {brands.map((b) => (
+                <option key={b.id} value={b.name} />
+              ))}
+            </datalist>
+          </div>
+        </div>
+
+        <div>
+          <Label htmlFor="grade">Grade d&apos;état</Label>
+          <select
+            id="grade"
+            value={gradeId}
+            onChange={(e) => setGradeId(e.target.value)}
+            required
+            className={selectClass}
+          >
+            <option value="">—</option>
+            {grades.map((g) => (
+              <option key={g.id} value={g.id}>
+                {g.label}
+              </option>
+            ))}
+          </select>
+        </div>
+
+        <div className="grid grid-cols-2 gap-3">
+          <div>
+            <Label htmlFor="price">Prix de vente (FCFA)</Label>
+            <Input
+              id="price"
+              type="number"
+              min={1}
+              inputMode="numeric"
+              value={price}
+              onChange={(e) => setPrice(e.target.value)}
+              required
+            />
+          </div>
+          <div>
+            <Label htmlFor="quantity">Quantité disponible</Label>
+            <Input
+              id="quantity"
+              type="number"
+              min={1}
+              max={500}
+              inputMode="numeric"
+              value={quantity}
+              onChange={(e) => setQuantity(e.target.value)}
+              required
+            />
+          </div>
+        </div>
+
+        {priceNumber > 0 && rates && (
+          <Alert variant="neutral">
+            Vous recevrez <strong>{sellerNetAmount.toLocaleString("fr-FR")} FCFA</strong> (commission
+            SENFRIP {rates.commissionRatePercent}% = {commissionAmount.toLocaleString("fr-FR")} FCFA)
+          </Alert>
+        )}
+
+        <FieldError message={error ?? undefined} />
+
+        <Button type="submit" className="w-full" size="lg" loading={submitting}>
+          Enregistrer les modifications
+        </Button>
+      </form>
+    </main>
+  );
+}

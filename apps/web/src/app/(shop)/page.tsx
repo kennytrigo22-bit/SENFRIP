@@ -1,0 +1,146 @@
+import Link from "next/link";
+import { SearchX, Shirt, Footprints, Smile, Watch } from "lucide-react";
+import { type ProductCardArticle } from "@/components/product-card";
+import { ProductGrid } from "@/components/product-grid";
+import { CatalogFilters } from "@/components/catalog-filters";
+import { EmptyState } from "@/components/empty-state";
+import { HeroCarousel } from "@/components/hero-carousel";
+
+interface CatalogResponse {
+  items: ProductCardArticle[];
+  total: number;
+  page: number;
+  pageSize: number;
+  totalPages: number;
+}
+
+interface Category {
+  id: string;
+  parentId: string | null;
+  name: string;
+}
+
+const CATEGORY_ICONS = [Shirt, Shirt, Smile, Footprints, Watch];
+
+// Les catégories racine viennent de la base avec des noms complets
+// ("Vêtements Homme") ; la rangée d'icônes affiche une version courte
+// ("Hommes") pour rester lisible en pastille compacte.
+const SHORT_CATEGORY_LABELS: Record<string, string> = {
+  "Vêtements Homme": "Hommes",
+  "Vêtements Femme": "Femmes",
+  "Vêtements Enfant": "Enfants",
+};
+
+function shortCategoryLabel(name: string) {
+  return SHORT_CATEGORY_LABELS[name] ?? name;
+}
+
+async function getCatalog(searchParams: Record<string, string | undefined>) {
+  const params = new URLSearchParams();
+  for (const [key, value] of Object.entries(searchParams)) {
+    if (value) params.set(key, value);
+  }
+  const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/articles?${params.toString()}`, {
+    cache: "no-store",
+  });
+  if (!res.ok) return null;
+  return (await res.json()) as CatalogResponse;
+}
+
+async function getRootCategories() {
+  const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/categories`, { cache: "no-store" });
+  if (!res.ok) return [];
+  const all = (await res.json()) as Category[];
+  return all.filter((c) => !c.parentId);
+}
+
+export default async function CatalogPage({
+  searchParams,
+}: {
+  searchParams: Promise<Record<string, string | undefined>>;
+}) {
+  const params = await searchParams;
+  const [catalog, rootCategories] = await Promise.all([getCatalog(params), getRootCategories()]);
+  const page = catalog?.page ?? 1;
+  const totalPages = catalog?.totalPages ?? 1;
+  const hasActiveQuery = Object.keys(params).length > 0;
+
+  function pageHref(targetPage: number) {
+    const next = new URLSearchParams(params as Record<string, string>);
+    next.set("page", String(targetPage));
+    return `/?${next.toString()}`;
+  }
+
+  return (
+    <main className="relative mx-auto w-full max-w-[1280px] px-5 pb-6 pt-2 lg:px-8">
+      {!hasActiveQuery && (
+        <>
+          <HeroCarousel />
+
+          <div className="scrollbar-none mb-6 flex gap-4 overflow-x-auto lg:justify-center lg:gap-10 lg:overflow-visible">
+            {rootCategories.map((category, i) => {
+              const Icon = CATEGORY_ICONS[i % CATEGORY_ICONS.length];
+              return (
+                <Link
+                  key={category.id}
+                  href={`/?categoryId=${category.id}`}
+                  className="flex flex-shrink-0 flex-col items-center gap-1.5"
+                >
+                  <span className="flex h-14 w-14 items-center justify-center rounded-full bg-surface-soft text-ink shadow-soft transition-transform hover:scale-105 lg:h-16 lg:w-16">
+                    <Icon size={22} strokeWidth={1.75} />
+                  </span>
+                  <span className="max-w-[64px] truncate text-xs font-semibold text-muted">
+                    {shortCategoryLabel(category.name)}
+                  </span>
+                </Link>
+              );
+            })}
+          </div>
+        </>
+      )}
+
+      <CatalogFilters resultsCount={catalog?.total} />
+
+      {!catalog || catalog.items.length === 0 ? (
+        <div className="py-6">
+          <EmptyState
+            icon={SearchX}
+            title="Aucun résultat"
+            description="Aucun article ne correspond à votre recherche pour le moment."
+          />
+        </div>
+      ) : (
+        <>
+          {!hasActiveQuery && (
+            <h2 className="mb-3 font-heading text-lg font-bold text-ink">Nouveautés</h2>
+          )}
+          <ProductGrid articles={catalog.items} />
+
+          {totalPages > 1 && (
+            <div className="mt-8 flex items-center justify-center gap-3 text-sm">
+              {page > 1 && (
+                <Link
+                  href={pageHref(page - 1)}
+                  className="flex h-10 items-center rounded-full bg-surface-soft px-4 font-semibold text-ink"
+                >
+                  ← Précédent
+                </Link>
+              )}
+              <span className="font-semibold text-muted">
+                {page} / {totalPages}
+              </span>
+              {page < totalPages && (
+                <Link
+                  href={pageHref(page + 1)}
+                  className="flex h-10 items-center rounded-full bg-surface-soft px-4 font-semibold text-ink"
+                >
+                  Suivant →
+                </Link>
+              )}
+            </div>
+          )}
+        </>
+      )}
+    </main>
+  );
+}

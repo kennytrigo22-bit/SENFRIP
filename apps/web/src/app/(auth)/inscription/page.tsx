@@ -1,0 +1,210 @@
+"use client";
+
+import { FormEvent, useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
+import Link from "next/link";
+import { UserPlus } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Input, Label, FieldError } from "@/components/ui/input";
+import { Alert } from "@/components/ui/alert";
+import { AuthShell } from "@/components/auth-shell";
+import { GoogleIcon } from "@/components/google-icon";
+import { cn } from "@/lib/utils";
+import { apiPublic, ApiError } from "@/lib/api";
+
+type Method = "phone" | "email";
+
+export default function InscriptionPage() {
+  const router = useRouter();
+  const apiUrl = process.env.NEXT_PUBLIC_API_URL;
+  const [method, setMethod] = useState<Method>("phone");
+  const [phone, setPhone] = useState("+221");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [firstName, setFirstName] = useState("");
+  const [lastName, setLastName] = useState("");
+  const [acceptCgu, setAcceptCgu] = useState(false);
+  const [cguText, setCguText] = useState<string | null>(null);
+  const [showCgu, setShowCgu] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [loading, setLoading] = useState(false);
+  const [emailSent, setEmailSent] = useState(false);
+
+  useEffect(() => {
+    apiPublic("/agreements/active/CGU")
+      .then((v) => setCguText(v.content))
+      .catch(() => setCguText(null));
+  }, []);
+
+  async function handleSubmit(e: FormEvent) {
+    e.preventDefault();
+    setError(null);
+    setLoading(true);
+    try {
+      await apiPublic("/auth/register", {
+        method: "POST",
+        body: JSON.stringify({
+          ...(method === "phone" ? { phone } : { email }),
+          password,
+          firstName,
+          lastName,
+          acceptCgu,
+        }),
+      });
+      if (method === "phone") {
+        router.push(`/verification?phone=${encodeURIComponent(phone)}`);
+      } else {
+        setEmailSent(true);
+      }
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : "Une erreur est survenue.");
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  if (emailSent) {
+    return (
+      <AuthShell
+        title="Vérifiez votre email"
+        subtitle="Encore une étape avant de démarrer."
+        image="/marketing/auth-inscription.jpg"
+      >
+        <Alert variant="success">
+          Compte créé. Un lien de vérification a été envoyé à <strong>{email}</strong>. Cliquez dessus pour
+          activer votre compte.
+        </Alert>
+        <Link href="/connexion" className="mt-4 block text-center text-sm font-semibold text-brand-600">
+          Retour à la connexion
+        </Link>
+      </AuthShell>
+    );
+  }
+
+  return (
+    <AuthShell
+      title="Créer un compte"
+      subtitle="Achetez et vendez en toute confiance sur SENFRIP."
+      image="/marketing/auth-inscription.jpg"
+    >
+      <div className="rounded-card border border-border bg-surface p-6 shadow-soft">
+        <div className="mb-5 flex gap-1 rounded-full bg-surface-soft p-1">
+          <button
+            type="button"
+            onClick={() => setMethod("phone")}
+            className={cn(
+              "flex-1 rounded-full py-2.5 text-sm font-bold transition-colors",
+              method === "phone" ? "bg-brand-600 text-white" : "text-muted",
+            )}
+          >
+            Téléphone
+          </button>
+          <button
+            type="button"
+            onClick={() => setMethod("email")}
+            className={cn(
+              "flex-1 rounded-full py-2.5 text-sm font-bold transition-colors",
+              method === "email" ? "bg-brand-600 text-white" : "text-muted",
+            )}
+          >
+            Email
+          </button>
+        </div>
+
+        <form onSubmit={handleSubmit} className="space-y-4">
+          <div className="grid grid-cols-2 gap-3">
+            <div>
+              <Label htmlFor="firstName">Prénom</Label>
+              <Input id="firstName" value={firstName} onChange={(e) => setFirstName(e.target.value)} required />
+            </div>
+            <div>
+              <Label htmlFor="lastName">Nom</Label>
+              <Input id="lastName" value={lastName} onChange={(e) => setLastName(e.target.value)} required />
+            </div>
+          </div>
+
+          {method === "phone" ? (
+            <div>
+              <Label htmlFor="phone">Téléphone</Label>
+              <Input
+                id="phone"
+                type="tel"
+                placeholder="+221771234567"
+                value={phone}
+                onChange={(e) => setPhone(e.target.value)}
+                required
+              />
+            </div>
+          ) : (
+            <div>
+              <Label htmlFor="email">Email</Label>
+              <Input id="email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} required />
+            </div>
+          )}
+
+          <div>
+            <Label htmlFor="password">Mot de passe</Label>
+            <Input
+              id="password"
+              type="password"
+              minLength={8}
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              required
+            />
+          </div>
+
+          <div>
+            <label className="flex items-start gap-2 text-sm text-ink">
+              <input
+                type="checkbox"
+                className="mt-1 h-4 w-4 accent-brand-600"
+                checked={acceptCgu}
+                onChange={(e) => setAcceptCgu(e.target.checked)}
+              />
+              <span>
+                J&apos;accepte les{" "}
+                <button type="button" onClick={() => setShowCgu((v) => !v)} className="font-semibold underline">
+                  Conditions Générales d&apos;Utilisation
+                </button>
+              </span>
+            </label>
+            {showCgu && (
+              <div className="mt-2 max-h-40 overflow-y-auto rounded-2xl bg-surface-soft p-3 text-xs text-muted">
+                {cguText ?? "Chargement..."}
+              </div>
+            )}
+          </div>
+
+          <FieldError message={error ?? undefined} />
+
+          <Button type="submit" className="w-full gap-2" size="lg" loading={loading}>
+            Créer mon compte
+            {!loading && <UserPlus size={18} strokeWidth={2} />}
+          </Button>
+        </form>
+
+        <div className="my-5 flex items-center gap-3">
+          <span className="h-px flex-1 bg-border" />
+          <span className="text-xs font-semibold text-muted">OU</span>
+          <span className="h-px flex-1 bg-border" />
+        </div>
+
+        <a
+          href={`${apiUrl}/api/auth/google`}
+          className="flex h-12 w-full items-center justify-center gap-3 rounded-lg border border-border bg-surface text-sm font-semibold text-ink hover:bg-surface-soft"
+        >
+          <GoogleIcon size={18} />
+          S&apos;inscrire avec Google
+        </a>
+      </div>
+
+      <p className="mt-6 text-center text-sm text-muted">
+        Déjà inscrit ?{" "}
+        <Link href="/connexion" className="font-bold text-brand-600">
+          Se connecter
+        </Link>
+      </p>
+    </AuthShell>
+  );
+}

@@ -1,0 +1,1179 @@
+// Schéma de base de données SENFRIP — voir docs/DATABASE.md pour la documentation
+// détaillée table par table et la correspondance avec le cahier des charges.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ============================================================================
+// ENUMS
+// ============================================================================
+
+enum OtpPurpose {
+  PHONE_VERIFICATION
+  EMAIL_VERIFICATION
+  PASSWORD_RESET
+}
+
+enum AccountStatus {
+  ACTIVE
+  SUSPENDED
+  BANNED
+}
+
+// Deux niveaux d'accès back-office : GESTIONNAIRE gère tout le processus de
+// commande (modération, commandes, opérations point relais, règlements,
+// litiges, tickets, avis en lecture, notifications) sans accès aux
+// utilisateurs, aux paramètres système ni aux zones sensibles (analytics,
+// sanctions vendeurs, configuration catalogue/promo/légal). SUPER_ADMIN a
+// accès à tout. Un User avec isAdmin=true et adminRole=null est traité comme
+// SUPER_ADMIN (comptes admin créés avant l'introduction de ce champ).
+enum AdminRole {
+  GESTIONNAIRE
+  SUPER_ADMIN
+}
+
+enum ArticleStatus {
+  BROUILLON
+  EN_ATTENTE_MODERATION
+  EN_LIGNE
+  RESERVE
+  VENDU
+  RETIRE
+  REFUSE
+}
+
+enum ReceptionMode {
+  DOMICILE
+  POINT_RELAIS
+}
+
+enum OrderStatus {
+  EN_ATTENTE_PAIEMENT
+  CONFIRMEE
+  EN_COURS_CONSOLIDATION
+  EN_COURS_LIVRAISON
+  LIVREE_ATTENTE_VALIDATION
+  CONFORME_VALIDEE
+  LITIGE_SIGNALE
+  LIVRAISON_REFUSEE
+  ANNULEE
+}
+
+enum SubOrderStatus {
+  EN_ATTENTE_DEPOT
+  DEPOSE_AU_POINT_RELAIS
+  EN_COURS_CONSOLIDATION
+  EN_COURS_LIVRAISON
+  LIVRE_ATTENTE_VALIDATION
+  CONFORME_VALIDE
+  LITIGE_SIGNALE
+  RETIRE_EN_POINT_RELAIS
+  LIVRAISON_REFUSEE
+  ANNULEE
+}
+
+enum DisputeStatus {
+  SIGNALE
+  EN_EXAMEN
+  REJETE
+  FONDE_ATTENTE_RECUPERATION
+  ARTICLE_RECUPERE
+  REMBOURSE
+}
+
+enum PayoutMethod {
+  WAVE
+  ORANGE_MONEY
+}
+
+enum PaymentMethod {
+  CASH
+  WAVE
+  ORANGE_MONEY
+}
+
+enum TransactionType {
+  CASH_COLLECTE
+  COMMISSION_SENFRIP
+  REGLEMENT_VENDEUR
+  REMBOURSEMENT_ACHETEUR
+  FRAIS_LIVRAISON
+  BOOST_PAYMENT
+}
+
+enum TransactionStatus {
+  EN_ATTENTE
+  CONFIRMEE
+  ANNULEE
+}
+
+enum SettlementStatus {
+  PENDING
+  PAID
+  CANCELLED
+}
+
+enum VendorIncidentType {
+  NON_DEPOT
+  NON_RECUPERATION_LITIGE
+}
+
+enum VendorSanctionAction {
+  AVERTISSEMENT
+  SUSPENSION
+  BANNISSEMENT
+  LEVEE_SUSPENSION
+}
+
+enum CguCgvType {
+  CGU
+  CGV_VENDEUR
+  CGV_ACHETEUR
+}
+
+enum NotificationChannel {
+  SMS
+  EMAIL
+}
+
+enum NotificationStatus {
+  PENDING
+  SENT
+  FAILED
+}
+
+enum SystemParameterType {
+  INTEGER
+  DECIMAL
+  BOOLEAN
+  STRING
+  JSON
+}
+
+enum AnalyticsEventType {
+  PAGE_VIEW
+  CLICK
+  CUSTOM
+}
+
+enum ReportStatus {
+  OPEN
+  REVIEWED
+  DISMISSED
+  ACTION_TAKEN
+}
+
+// ============================================================================
+// IDENTITÉ & COMPTES
+// ============================================================================
+
+model User {
+  id               String        @id @default(cuid())
+  phone            String?       @unique
+  email            String?       @unique
+  passwordHash     String?
+  googleId         String?       @unique
+  firstName        String?
+  lastName         String?
+  city             String?
+  avatarUrl        String?
+  isAdmin          Boolean       @default(false)
+  adminRole        AdminRole?
+  accountStatus    AccountStatus @default(ACTIVE)
+  phoneVerifiedAt  DateTime?
+  emailVerifiedAt  DateTime?
+  refusalCount     Int           @default(0)
+  createdAt        DateTime      @default(now())
+  updatedAt        DateTime      @updatedAt
+
+  vendorProfile       VendorProfile?
+  pointRelaisAgent     PointRelaisAgent?
+  addresses            Address[]
+  agreementAcceptances UserAgreementAcceptance[]
+  articles             Article[]                  @relation("ArticleSeller")
+  cart                 Cart?
+  ordersAsBuyer        Order[]                     @relation("OrderBuyer")
+  subOrdersAsSeller    SubOrder[]                  @relation("SubOrderSeller")
+  disputesAsBuyer      Dispute[]                   @relation("DisputeBuyer")
+  vendorSettlements    VendorSettlement[]          @relation("VendorSettlementSeller")
+  transactions         Transaction[]
+  reviewsWritten       Review[]                    @relation("ReviewBuyer")
+  reviewsReceived      Review[]                    @relation("ReviewSeller")
+  refreshTokens        RefreshToken[]
+  favorites            Favorite[]
+  reportsFiled         Report[]                    @relation("ReportReporter")
+  reportsAsVendor      Report[]                    @relation("ReportVendor")
+  notifications        Notification[]
+  auditLogsAsActor     AuditLog[]                  @relation("AuditActor")
+  otpCodes             OtpCode[]
+  vendorsFollowed      VendorFollow[]              @relation("VendorFollowBuyer")
+  followedBy           VendorFollow[]              @relation("VendorFollowSeller")
+  sellerBundleRule     SellerBundleRule?
+  usersBlocked         UserBlock[]                 @relation("UserBlockBlocker")
+  blockedByUsers       UserBlock[]                 @relation("UserBlockBlocked")
+  conversationsAsBuyer  Conversation[]              @relation("ConversationBuyer")
+  conversationsAsSeller Conversation[]              @relation("ConversationSeller")
+  messagesSent          Message[]
+  savedSearches         SavedSearch[]
+  listingBoosts         ListingBoost[]
+  supportTickets       SupportTicket[]
+  ticketMessages       TicketMessage[]
+  siteFeedback         SiteFeedback[]
+
+  @@index([accountStatus])
+}
+
+model OtpCode {
+  id         String     @id @default(cuid())
+  userId     String
+  purpose    OtpPurpose
+  target     String
+  codeHash   String
+  expiresAt  DateTime
+  consumedAt DateTime?
+  attempts   Int        @default(0)
+  createdAt  DateTime   @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, purpose])
+}
+
+model RefreshToken {
+  id        String    @id @default(cuid())
+  userId    String
+  tokenHash String
+  userAgent String?
+  ipAddress String?
+  expiresAt DateTime
+  revokedAt DateTime?
+  createdAt DateTime  @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+model VendorProfile {
+  id              String        @id @default(cuid())
+  userId          String        @unique
+  preferredPointRelaisId String?
+  payoutMethod    PayoutMethod?
+  payoutNumber    String?
+  ratingAverage   Float         @default(0)
+  ratingCount     Int           @default(0)
+  suspendedUntil  DateTime?
+  bannedAt        DateTime?
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
+
+  user             User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  preferredPointRelais PointRelais? @relation(fields: [preferredPointRelaisId], references: [id])
+  incidents        VendorIncident[]
+  sanctions        VendorSanction[]
+
+  @@index([suspendedUntil])
+}
+
+model Address {
+  id             String   @id @default(cuid())
+  userId         String
+  label          String?
+  city           String
+  quartier       String
+  repere         String?
+  deliveryZoneId String?
+  isDefault      Boolean  @default(false)
+  createdAt      DateTime @default(now())
+
+  user         User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  deliveryZone DeliveryZone? @relation(fields: [deliveryZoneId], references: [id])
+  orders       Order[]
+
+  @@index([userId])
+}
+
+// ============================================================================
+// CONSENTEMENT CGU / CGV
+// ============================================================================
+
+model CguCgvVersion {
+  id          String     @id @default(cuid())
+  type        CguCgvType
+  version     String
+  content     String
+  isActive    Boolean    @default(false)
+  publishedAt DateTime?
+  createdAt   DateTime   @default(now())
+
+  acceptances UserAgreementAcceptance[]
+
+  @@unique([type, version])
+  @@index([type, isActive])
+}
+
+model UserAgreementAcceptance {
+  id              String   @id @default(cuid())
+  userId          String
+  cguCgvVersionId String
+  acceptedAt      DateTime @default(now())
+  ipAddress       String?
+
+  user          User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  cguCgvVersion CguCgvVersion @relation(fields: [cguCgvVersionId], references: [id])
+
+  @@index([userId])
+}
+
+// ============================================================================
+// CATALOGUE
+// ============================================================================
+
+model Category {
+  id             String   @id @default(cuid())
+  parentId       String?
+  name           String
+  slug           String   @unique
+  requiresSize   Boolean  @default(false)
+  requiresBrand  Boolean  @default(false)
+  sortOrder      Int      @default(0)
+  isActive       Boolean  @default(true)
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  parent      Category?    @relation("CategoryTree", fields: [parentId], references: [id])
+  children    Category[]   @relation("CategoryTree")
+  articles    Article[]
+  grades      Grade[]
+  sizeOptions SizeOption[]
+
+  @@index([parentId])
+}
+
+model Grade {
+  id          String   @id @default(cuid())
+  code        String   @unique
+  label       String
+  description String
+  sortOrder   Int      @default(0)
+  isActive    Boolean  @default(true)
+  categoryId  String?
+
+  category Category?  @relation(fields: [categoryId], references: [id])
+  articles Article[]
+
+  @@index([categoryId])
+}
+
+// Marque — globale, transverse aux catégories. Le champ texte libre
+// `Article.brand` reste la source affichée/filtrée ; brandId ne fait que
+// dénormaliser un libellé propre et suggéré à la publication (voir Phase 1
+// du plan "Vinted du Sénégal" — approche additive, pas de cutover strict).
+model Brand {
+  id        String   @id @default(cuid())
+  name      String
+  slug      String   @unique
+  isActive  Boolean  @default(true)
+  sortOrder Int      @default(0)
+  createdAt DateTime @default(now())
+
+  articles Article[]
+}
+
+// Taille — scopée par catégorie (les tailles vêtements, chaussures,
+// dimensions meuble n'ont rien en commun), même logique d'ancêtres que
+// Grade.
+model SizeOption {
+  id         String   @id @default(cuid())
+  categoryId String
+  value      String
+  isActive   Boolean  @default(true)
+  sortOrder  Int      @default(0)
+  createdAt  DateTime @default(now())
+
+  category Category  @relation(fields: [categoryId], references: [id])
+  articles Article[]
+
+  @@index([categoryId])
+}
+
+model Article {
+  id           String        @id @default(cuid())
+  sellerId     String
+  categoryId   String
+  gradeId      String
+  brandId      String?
+  sizeOptionId String?
+  title        String
+  description  String
+  brand        String?
+  size         String?
+  price        Int
+  status      ArticleStatus @default(BROUILLON)
+  moderatedById     String?
+  moderatedAt       DateTime?
+  moderationReason  String?
+  viewCount   Int           @default(0)
+  quantityAvailable Int     @default(1)
+  quantitySold      Int     @default(0)
+  soldAt      DateTime?
+  boostedUntil DateTime?
+  lastBumpedAt DateTime?
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+
+  seller         User            @relation("ArticleSeller", fields: [sellerId], references: [id])
+  category       Category        @relation(fields: [categoryId], references: [id])
+  grade          Grade           @relation(fields: [gradeId], references: [id])
+  brandRef       Brand?          @relation(fields: [brandId], references: [id])
+  sizeOptionRef  SizeOption?     @relation(fields: [sizeOptionId], references: [id])
+  photos         ArticlePhoto[]
+  cartItems      CartItem[]
+  subOrderItems  SubOrderItem[]
+  favoritedBy    Favorite[]
+  reports        Report[]
+  conversations  Conversation[]
+  boosts         ListingBoost[]
+
+  @@index([status, categoryId])
+  @@index([status, price])
+  @@index([status, createdAt])
+  @@index([sellerId])
+  @@index([brandId])
+  @@index([sizeOptionId])
+}
+
+model ArticlePhoto {
+  id        String  @id @default(cuid())
+  articleId String
+  url       String
+  sortOrder Int     @default(0)
+
+  article Article @relation(fields: [articleId], references: [id], onDelete: Cascade)
+
+  @@index([articleId])
+}
+
+model Favorite {
+  id        String   @id @default(cuid())
+  userId    String
+  articleId String
+  createdAt DateTime @default(now())
+
+  user    User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  article Article @relation(fields: [articleId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, articleId])
+}
+
+// Suivi d'un vendeur par un acheteur — opt-in explicite, déclenche une
+// notification quand ce vendeur publie un nouvel article (§ demande client:
+// "recevoir une notif quand un vendeur chez qui j'ai déjà acheté publie").
+model VendorFollow {
+  id        String   @id @default(cuid())
+  buyerId   String
+  sellerId  String
+  createdAt DateTime @default(now())
+
+  buyer  User @relation("VendorFollowBuyer", fields: [buyerId], references: [id], onDelete: Cascade)
+  seller User @relation("VendorFollowSeller", fields: [sellerId], references: [id], onDelete: Cascade)
+
+  @@unique([buyerId, sellerId])
+  @@index([sellerId])
+}
+
+// Blocage entre deux utilisateurs — masquage mutuel des annonces (voir
+// ArticlesService.findCatalog) et blocage de la messagerie (Phase 3 du plan
+// "Vinted du Sénégal"). Unidirectionnel en base (blockerId → blockedId),
+// la réciprocité de l'effet se calcule à la lecture via isBlockedEitherWay.
+model UserBlock {
+  id        String   @id @default(cuid())
+  blockerId String
+  blockedId String
+  createdAt DateTime @default(now())
+
+  blocker User @relation("UserBlockBlocker", fields: [blockerId], references: [id], onDelete: Cascade)
+  blocked User @relation("UserBlockBlocked", fields: [blockedId], references: [id], onDelete: Cascade)
+
+  @@unique([blockerId, blockedId])
+  @@index([blockedId])
+}
+
+// Fil de discussion acheteur-vendeur (Phase 3 du plan "Vinted du Sénégal").
+// `articleId` est nullable : un fil peut naître d'une fiche produit (ancré à
+// un article) ou du bouton "Contacter" d'une page boutique (Phase 8, sans
+// article précis). `negotiatedPrice` porte le dernier prix validé par le
+// vendeur dans ce fil — lu directement par OrdersService au checkout
+// (Phase 6), jamais mis en cache côté panier.
+model Conversation {
+  id                   String    @id @default(cuid())
+  buyerId              String
+  sellerId             String
+  articleId            String?
+  negotiatedPrice      Int?
+  negotiatedPriceSetAt DateTime?
+  lastMessageAt        DateTime?
+  buyerLastReadAt      DateTime?
+  sellerLastReadAt     DateTime?
+  createdAt            DateTime  @default(now())
+  updatedAt            DateTime  @updatedAt
+
+  buyer    User      @relation("ConversationBuyer", fields: [buyerId], references: [id], onDelete: Cascade)
+  seller   User      @relation("ConversationSeller", fields: [sellerId], references: [id], onDelete: Cascade)
+  article  Article?  @relation(fields: [articleId], references: [id], onDelete: SetNull)
+  messages Message[]
+
+  @@unique([buyerId, sellerId, articleId])
+  @@index([sellerId])
+  @@index([articleId])
+}
+
+enum MessageType {
+  TEXT
+  OFFER
+  COUNTER_OFFER
+  OFFER_ACCEPTED
+  OFFER_REJECTED
+  SYSTEM
+}
+
+model Message {
+  id             String      @id @default(cuid())
+  conversationId String
+  senderId       String
+  type           MessageType @default(TEXT)
+  text           String?
+  offerAmount    Int?
+  createdAt      DateTime    @default(now())
+
+  conversation Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  sender       User         @relation(fields: [senderId], references: [id], onDelete: Cascade)
+
+  @@index([conversationId, createdAt])
+}
+
+model Report {
+  id             String       @id @default(cuid())
+  reporterId     String
+  articleId      String?
+  vendorId       String?
+  reason         String
+  description    String?
+  status         ReportStatus @default(OPEN)
+  reviewedByUserId String?
+  reviewedAt     DateTime?
+  createdAt      DateTime     @default(now())
+
+  reporter User     @relation("ReportReporter", fields: [reporterId], references: [id])
+  article  Article? @relation(fields: [articleId], references: [id])
+  vendor   User?    @relation("ReportVendor", fields: [vendorId], references: [id])
+
+  @@index([status])
+}
+
+// ============================================================================
+// ZONES DE LIVRAISON & POINTS RELAIS
+// ============================================================================
+
+model DeliveryZone {
+  id          String   @id @default(cuid())
+  name        String   @unique
+  description String
+  price       Int
+  isActive    Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  addresses Address[]
+  orders    Order[]
+}
+
+model PointRelais {
+  id        String   @id @default(cuid())
+  name      String   @unique
+  address   String
+  city      String
+  hours     String
+  mapsUrl   String?
+  yangoUrl  String?
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  agents                 PointRelaisAgent[]
+  vendorPreferredBy       VendorProfile[]
+  depositSubOrders        SubOrder[]        @relation("SubOrderDepositPoint")
+  pickupOrders             Order[]           @relation("OrderPickupPoint")
+  consolidationOrders      Order[]           @relation("OrderConsolidationPoint")
+
+  @@index([isActive])
+}
+
+model PointRelaisAgent {
+  id            String   @id @default(cuid())
+  userId        String   @unique
+  pointRelaisId String
+  isActive      Boolean  @default(true)
+  createdAt     DateTime @default(now())
+
+  user        User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  pointRelais PointRelais @relation(fields: [pointRelaisId], references: [id])
+
+  @@index([pointRelaisId])
+}
+
+// ============================================================================
+// PANIER
+// ============================================================================
+
+model Cart {
+  id        String   @id @default(cuid())
+  buyerId   String   @unique
+  updatedAt DateTime @updatedAt
+  createdAt DateTime @default(now())
+
+  buyer User       @relation(fields: [buyerId], references: [id], onDelete: Cascade)
+  items CartItem[]
+}
+
+model CartItem {
+  id        String   @id @default(cuid())
+  cartId    String
+  articleId String
+  quantity  Int      @default(1)
+  addedAt   DateTime @default(now())
+
+  cart    Cart    @relation(fields: [cartId], references: [id], onDelete: Cascade)
+  article Article @relation(fields: [articleId], references: [id], onDelete: Cascade)
+
+  @@unique([cartId, articleId])
+}
+
+// ============================================================================
+// COMMANDES
+// ============================================================================
+
+model Order {
+  id                       String        @id @default(cuid())
+  buyerId                  String
+  receptionMode            ReceptionMode
+  deliveryZoneId           String?
+  deliveryAddressId        String?
+  pickupPointRelaisId      String?
+  consolidationPointRelaisId String?
+  deliveryFee              Int           @default(0)
+  itemsTotal               Int
+  totalAmount              Int
+  status                   OrderStatus   @default(EN_ATTENTE_PAIEMENT)
+  createdAt                DateTime      @default(now())
+  updatedAt                DateTime      @updatedAt
+
+  buyer                 User          @relation("OrderBuyer", fields: [buyerId], references: [id])
+  deliveryZone           DeliveryZone? @relation(fields: [deliveryZoneId], references: [id])
+  deliveryAddress         Address?      @relation(fields: [deliveryAddressId], references: [id])
+  pickupPointRelais        PointRelais?  @relation("OrderPickupPoint", fields: [pickupPointRelaisId], references: [id])
+  consolidationPointRelais PointRelais?  @relation("OrderConsolidationPoint", fields: [consolidationPointRelaisId], references: [id])
+  subOrders               SubOrder[]
+  statusHistory            OrderStatusHistory[]
+
+  @@index([buyerId])
+  @@index([status])
+}
+
+model SubOrder {
+  id                       String         @id @default(cuid())
+  orderId                  String
+  sellerId                 String
+  depositPointRelaisId     String
+  depositCode              String         @unique @default(cuid())
+  status                   SubOrderStatus @default(EN_ATTENTE_DEPOT)
+  depositDeadlineAt        DateTime
+  depositedAt               DateTime?
+  depositConfirmedByAgentId String?
+  consolidatedAt            DateTime?
+  deliveredAt                DateTime?
+  deliveryConfirmedByUserId  String?
+  validationDeadlineAt        DateTime?
+  validatedAt                  DateTime?
+  cashCollected                Int?
+  createdAt                 DateTime       @default(now())
+  updatedAt                 DateTime       @updatedAt
+
+  order             Order         @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  seller            User          @relation("SubOrderSeller", fields: [sellerId], references: [id])
+  depositPointRelais PointRelais  @relation("SubOrderDepositPoint", fields: [depositPointRelaisId], references: [id])
+  items             SubOrderItem[]
+  statusHistory     OrderStatusHistory[]
+  disputes          Dispute[]
+  reviews           Review[]
+  vendorIncidents   VendorIncident[]
+
+  @@index([sellerId])
+  @@index([status])
+  @@index([depositDeadlineAt])
+  @@index([validationDeadlineAt])
+}
+
+model SubOrderItem {
+  id               String   @id @default(cuid())
+  subOrderId       String
+  articleId        String
+  price            Int
+  commissionAmount Int
+  sellerNetAmount  Int
+  discountAmount   Int      @default(0)
+  promoCodeId      String?
+  createdAt        DateTime @default(now())
+
+  subOrder        SubOrder      @relation(fields: [subOrderId], references: [id], onDelete: Cascade)
+  article         Article       @relation(fields: [articleId], references: [id])
+  disputes        Dispute[]
+  transactions    Transaction[]
+  settlement      VendorSettlement?
+  promoRedemption PromoCodeRedemption?
+
+  @@index([subOrderId])
+  @@index([articleId])
+}
+
+model OrderStatusHistory {
+  id          String   @id @default(cuid())
+  orderId     String?
+  subOrderId  String?
+  status      String
+  actorUserId String?
+  note        String?
+  changedAt   DateTime @default(now())
+
+  order    Order?    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  subOrder SubOrder? @relation(fields: [subOrderId], references: [id], onDelete: Cascade)
+
+  @@index([orderId])
+  @@index([subOrderId])
+}
+
+// ============================================================================
+// COMPTABILITÉ / RÈGLEMENT
+// ============================================================================
+
+model Transaction {
+  id                 String            @id @default(cuid())
+  type               TransactionType
+  status             TransactionStatus @default(EN_ATTENTE)
+  amount             Int
+  method             PaymentMethod?
+  reference          String?
+  orderId            String?
+  subOrderItemId     String?
+  userId             String?
+  confirmedByUserId  String?
+  confirmedAt        DateTime?
+  createdAt          DateTime          @default(now())
+
+  subOrderItem SubOrderItem? @relation(fields: [subOrderItemId], references: [id])
+  user         User?         @relation(fields: [userId], references: [id])
+  settlement   VendorSettlement?
+  dispute      Dispute?
+
+  @@index([type])
+  @@index([subOrderItemId])
+}
+
+model VendorSettlement {
+  id                  String            @id @default(cuid())
+  subOrderItemId      String            @unique
+  sellerId            String
+  amount              Int
+  scheduledWindowStart DateTime
+  scheduledWindowEnd   DateTime
+  status              SettlementStatus  @default(PENDING)
+  payoutMethod        PayoutMethod?
+  payoutNumber        String?
+  confirmedByUserId   String?
+  paidAt              DateTime?
+  transactionId       String?           @unique
+  createdAt           DateTime          @default(now())
+  updatedAt           DateTime          @updatedAt
+
+  subOrderItem SubOrderItem @relation(fields: [subOrderItemId], references: [id])
+  seller       User         @relation("VendorSettlementSeller", fields: [sellerId], references: [id])
+  transaction  Transaction? @relation(fields: [transactionId], references: [id])
+
+  @@index([sellerId, status])
+  @@index([scheduledWindowEnd])
+}
+
+// Mise en avant payante d'une annonce (Phase 10) — validation manuelle admin
+// (le vendeur paie hors-app via Wave/Orange Money, comme les règlements
+// vendeurs existants ; l'admin coche "payé" et active le boost), même forme
+// que VendorSettlement.
+enum BoostStatus {
+  PENDING_PAYMENT
+  ACTIVE
+  EXPIRED
+  CANCELLED
+}
+
+model ListingBoost {
+  id                String       @id @default(cuid())
+  articleId         String
+  sellerId          String
+  durationDays      Int
+  amount            Int
+  status            BoostStatus  @default(PENDING_PAYMENT)
+  // Numéro Wave/Orange Money renseigné par le vendeur après son dépôt hors-app
+  // — c'est ce que l'admin vérifie avant de valider (§ retour utilisateur).
+  payerPhone        String?
+  payoutMethod      PayoutMethod?
+  payoutReference   String?
+  requestedAt       DateTime     @default(now())
+  validatedByUserId String?
+  validatedAt       DateTime?
+  startsAt          DateTime?
+  endsAt            DateTime?
+  createdAt         DateTime     @default(now())
+  updatedAt         DateTime     @updatedAt
+
+  article Article @relation(fields: [articleId], references: [id])
+  seller  User    @relation(fields: [sellerId], references: [id])
+
+  @@index([sellerId])
+  @@index([status])
+  @@index([articleId])
+}
+
+// ============================================================================
+// CODES PROMO
+// ============================================================================
+
+enum PromoCodeScope {
+  VENDOR
+  SITE_WIDE
+}
+
+model PromoCode {
+  id              String         @id @default(cuid())
+  code            String         @unique
+  discountPercent Int
+  scope           PromoCodeScope
+  createdByUserId String
+  vendorSellerId  String?
+  isActive        Boolean        @default(true)
+  maxUses         Int?
+  expiresAt       DateTime?
+  createdAt       DateTime       @default(now())
+  updatedAt       DateTime       @updatedAt
+
+  redemptions PromoCodeRedemption[]
+
+  @@index([vendorSellerId])
+}
+
+model PromoCodeRedemption {
+  id             String   @id @default(cuid())
+  promoCodeId    String
+  subOrderItemId String   @unique
+  buyerId        String
+  discountAmount Int
+  createdAt      DateTime @default(now())
+
+  promoCode    PromoCode    @relation(fields: [promoCodeId], references: [id])
+  subOrderItem SubOrderItem @relation(fields: [subOrderItemId], references: [id])
+
+  @@index([promoCodeId])
+}
+
+// Remise automatique multi-articles, configurée par vendeur — se compare
+// automatiquement au code promo éventuel au checkout, une seule remise
+// s'applique jamais les deux (§ Phase 7 "Vinted du Sénégal").
+model SellerBundleRule {
+  id              String   @id @default(cuid())
+  sellerId        String   @unique
+  minItems        Int      @default(2)
+  discountPercent Int
+  isActive        Boolean  @default(true)
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  seller User @relation(fields: [sellerId], references: [id])
+}
+
+// Recherche enregistrée avec alerte (Phase 9) — miroir exact des filtres du
+// catalogue public (findCatalog), pour que le même helper de construction de
+// `where` (buildArticleWhereClause) serve à la fois au catalogue live et au
+// comparateur d'alertes déclenché à la publication d'une annonce.
+model SavedSearch {
+  id         String   @id @default(cuid())
+  buyerId    String
+  label      String?
+  categoryId String?
+  q          String?
+  brand      String?
+  size       String?
+  minPrice   Int?
+  maxPrice   Int?
+  gradeId    String?
+  isActive   Boolean  @default(true)
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  buyer User @relation(fields: [buyerId], references: [id])
+
+  @@index([buyerId])
+}
+
+// ============================================================================
+// LITIGES
+// ============================================================================
+
+model Dispute {
+  id                  String        @id @default(cuid())
+  subOrderId          String
+  subOrderItemId      String
+  buyerId             String
+  reason              String
+  description         String
+  status              DisputeStatus @default(SIGNALE)
+  reportedAt          DateTime      @default(now())
+  examinedByUserId    String?
+  examinedAt          DateTime?
+  decisionNote        String?
+  recoveryDeadlineAt  DateTime?
+  recoveredAt         DateTime?
+  refundDeadlineAt    DateTime?
+  refundMethod        PayoutMethod?
+  refundNumber        String?
+  refundedAt           DateTime?
+  refundTransactionId String?       @unique
+  createdAt           DateTime      @default(now())
+  updatedAt            DateTime      @updatedAt
+
+  subOrder     SubOrder      @relation(fields: [subOrderId], references: [id])
+  subOrderItem SubOrderItem  @relation(fields: [subOrderItemId], references: [id])
+  buyer        User          @relation("DisputeBuyer", fields: [buyerId], references: [id])
+  photos       DisputePhoto[]
+  refundTransaction Transaction? @relation(fields: [refundTransactionId], references: [id])
+
+  @@index([status])
+  @@index([recoveryDeadlineAt])
+  @@index([refundDeadlineAt])
+}
+
+model DisputePhoto {
+  id        String @id @default(cuid())
+  disputeId String
+  url       String
+  sortOrder Int    @default(0)
+
+  dispute Dispute @relation(fields: [disputeId], references: [id], onDelete: Cascade)
+}
+
+// ============================================================================
+// RÉPUTATION & SANCTIONS
+// ============================================================================
+
+model Review {
+  id         String   @id @default(cuid())
+  subOrderId String   @unique
+  buyerId    String
+  sellerId   String
+  rating     Int
+  comment    String?
+  createdAt  DateTime @default(now())
+
+  subOrder SubOrder @relation(fields: [subOrderId], references: [id])
+  buyer    User     @relation("ReviewBuyer", fields: [buyerId], references: [id])
+  seller   User     @relation("ReviewSeller", fields: [sellerId], references: [id])
+
+  @@index([sellerId])
+}
+
+model VendorIncident {
+  id                String              @id @default(cuid())
+  vendorProfileId   String
+  type              VendorIncidentType
+  relatedSubOrderId String?
+  createdAt         DateTime            @default(now())
+
+  vendorProfile   VendorProfile @relation(fields: [vendorProfileId], references: [id])
+  relatedSubOrder SubOrder?     @relation(fields: [relatedSubOrderId], references: [id])
+
+  @@index([vendorProfileId, createdAt])
+}
+
+model VendorSanction {
+  id              String               @id @default(cuid())
+  vendorProfileId String
+  incidentNumber  Int
+  action          VendorSanctionAction
+  startsAt        DateTime             @default(now())
+  endsAt          DateTime?
+  decidedByUserId String?
+  createdAt       DateTime             @default(now())
+
+  vendorProfile VendorProfile @relation(fields: [vendorProfileId], references: [id])
+
+  @@index([vendorProfileId])
+}
+
+// ============================================================================
+// PARAMÉTRAGE SYSTÈME (§7.8 — aucune valeur métier codée en dur)
+// ============================================================================
+
+model SystemParameter {
+  id              String              @id @default(cuid())
+  key             String              @unique
+  value           String
+  type            SystemParameterType
+  description     String
+  updatedByUserId String?
+  createdAt       DateTime            @default(now())
+  updatedAt       DateTime            @updatedAt
+}
+
+// ============================================================================
+// NOTIFICATIONS & AUDIT
+// ============================================================================
+
+model Notification {
+  id           String              @id @default(cuid())
+  userId       String
+  channel      NotificationChannel
+  template     String
+  payload      Json
+  status       NotificationStatus  @default(PENDING)
+  sentAt       DateTime?
+  errorMessage String?
+  readAt       DateTime?
+  createdAt    DateTime            @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([status])
+  @@index([userId, readAt])
+}
+
+// Événements de comportement utilisateur (pages vues, clics, actions clés)
+// pour le tableau de bord "analytics maison" de l'admin — pas de FK vers User
+// (sessionId anonyme uniquement en v1) pour garder cette table de logging
+// découplée et peu coûteuse à écrire en masse.
+model AnalyticsEvent {
+  id             String             @id @default(cuid())
+  sessionId      String
+  type           AnalyticsEventType
+  path           String
+  eventName      String?
+  targetSelector String?
+  xPercent       Float?
+  yPercent       Float?
+  viewportWidth  Int?
+  viewportHeight Int?
+  metadata       Json?
+  createdAt      DateTime           @default(now())
+
+  @@index([path])
+  @@index([createdAt])
+  @@index([eventName])
+  @@index([sessionId])
+}
+
+model AuditLog {
+  id          String   @id @default(cuid())
+  actorUserId String?
+  action      String
+  entityType  String
+  entityId    String?
+  metadata    Json?
+  createdAt   DateTime @default(now())
+
+  actor User? @relation("AuditActor", fields: [actorUserId], references: [id])
+
+  @@index([entityType, entityId])
+  @@index([createdAt])
+}
+
+// ============================================================================
+// SUPPORT & RETOURS
+// ============================================================================
+
+enum TicketCategory {
+  LIVRAISON
+  PAIEMENT
+  ARTICLE
+  COMPTE
+  AUTRE
+}
+
+enum TicketStatus {
+  OUVERT
+  EN_COURS
+  RESOLU
+  FERME
+}
+
+// Ticket de contact utilisateur → admin, avec numéro lisible pour le suivi
+// (§ demande client : "un endroit pour contacter les admin ... avec un
+// numéro de ticket"). Le premier message est créé en même temps que le
+// ticket ; les échanges suivants sont des TicketMessage additionnels.
+model SupportTicket {
+  id           String         @id @default(cuid())
+  ticketNumber String         @unique
+  userId       String
+  category     TicketCategory
+  subject      String
+  status       TicketStatus   @default(OUVERT)
+  createdAt    DateTime       @default(now())
+  updatedAt    DateTime       @updatedAt
+
+  user     User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  messages TicketMessage[]
+
+  @@index([userId])
+  @@index([status])
+}
+
+model TicketMessage {
+  id            String   @id @default(cuid())
+  ticketId      String
+  authorId      String
+  isAdminReply  Boolean  @default(false)
+  text          String?
+  photoUrls     String[]
+  voiceNoteUrl  String?
+  createdAt     DateTime @default(now())
+
+  ticket SupportTicket @relation(fields: [ticketId], references: [id], onDelete: Cascade)
+  author User          @relation(fields: [authorId], references: [id])
+
+  @@index([ticketId])
+}
+
+enum FeedbackCategory {
+  SUGGESTION
+  AVIS_SITE
+  PROBLEME
+  AUTRE
+}
+
+// Retour libre sur le site (pas un litige de commande ni un ticket support
+// nécessitant une réponse) — suggestion, avis général, ou signalement mineur.
+model SiteFeedback {
+  id        String           @id @default(cuid())
+  userId    String
+  category  FeedbackCategory
+  rating    Int?
+  message   String
+  createdAt DateTime         @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([category])
+}
