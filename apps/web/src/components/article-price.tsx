@@ -17,7 +17,7 @@ export function ArticlePrice({ articleId, listedPrice }: { articleId: string; li
 
   if (negotiatedPrice == null) {
     return (
-      <p className="mt-1 font-heading text-2xl font-extrabold text-brand-600 lg:text-3xl">
+      <p className="mt-1 font-heading text-2xl font-extrabold text-accent-600 dark:text-accent-400 lg:text-3xl">
         {listedPrice.toLocaleString("fr-FR")} FCFA
       </p>
     );
@@ -25,7 +25,7 @@ export function ArticlePrice({ articleId, listedPrice }: { articleId: string; li
 
   return (
     <div className="mt-1 flex items-baseline gap-2">
-      <p className="font-heading text-2xl font-extrabold text-brand-600 lg:text-3xl">
+      <p className="font-heading text-2xl font-extrabold text-accent-600 dark:text-accent-400 lg:text-3xl">
         {negotiatedPrice.toLocaleString("fr-FR")} FCFA
       </p>
       <p className="text-sm text-muted line-through">{listedPrice.toLocaleString("fr-FR")} FCFA</p>

@@ -8,6 +8,8 @@ import { Spinner } from "./spinner";
 
 const TONE_CLASSES = {
   brand: "bg-brand-50 text-brand-700 hover:bg-brand-100 dark:bg-brand-900/30 dark:text-brand-300 dark:hover:bg-brand-900/50",
+  accent:
+    "bg-accent-50 text-accent-600 hover:bg-accent-100 dark:bg-accent-500/15 dark:text-accent-400 dark:hover:bg-accent-500/25",
   neutral: "bg-surface-soft text-ink hover:bg-border/60",
   danger: "bg-red-50 text-danger hover:bg-red-100 dark:bg-red-900/20 dark:text-red-400 dark:hover:bg-red-900/40",
   warning:

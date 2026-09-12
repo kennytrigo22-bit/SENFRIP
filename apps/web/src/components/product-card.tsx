@@ -51,7 +51,7 @@ export function ProductCard({ article }: { article: ProductCardArticle }) {
             )}
           </div>
           <div className="flex flex-col gap-1 p-2">
-            <span className="font-heading text-base font-bold text-ink">
+            <span className="font-heading text-base font-bold text-accent-600 dark:text-accent-400">
               {article.price.toLocaleString("fr-FR")} FCFA
             </span>
             <p className="truncate text-sm text-muted">{article.title}</p>

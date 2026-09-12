@@ -85,7 +85,7 @@ export function HeroCarousel() {
             <p className="mt-2 max-w-[85%] text-sm text-white/85 lg:max-w-md lg:text-base">{slide.subtitle}</p>
             <Link
               href={slide.href}
-              className="mt-4 inline-flex h-11 items-center rounded-full bg-white px-5 text-sm font-bold text-brand-700 transition-transform active:scale-95 lg:h-12 lg:px-7"
+              className="mt-4 inline-flex h-11 items-center rounded-full bg-accent-500 px-5 text-sm font-bold text-white transition-all hover:bg-accent-600 active:scale-95 lg:h-12 lg:px-7"
             >
               {slide.cta}
             </Link>

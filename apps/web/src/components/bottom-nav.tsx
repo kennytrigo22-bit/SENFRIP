@@ -21,9 +21,10 @@ function ItemIcon({ Icon, size, className }: { Icon: LucideIcon; size: number; c
 
 const HIDDEN_PREFIXES = [...BACK_OFFICE_PREFIXES, ...AUTH_PREFIXES];
 
-// Favoris et Commandes ont rejoint le menu Profil (charte Stitch) — la barre
-// du bas se concentre sur les 4 actions principales, avec "Vendre" mis en
-// avant en vert plein comme dans la maquette.
+// Favoris et Commandes ont rejoint le menu Profil — la barre du bas se
+// concentre sur les 4 actions principales. "Vendre" est mis en avant en
+// orange : c'est l'action génératrice de valeur, et l'orange de la marque
+// sert précisément à ça (le vert restant la couleur de structure/navigation).
 const ITEMS = [
   { href: "/", label: "Accueil", icon: Home },
   { href: "/vendeur/publier", label: "Vendre", icon: CirclePlus, emphasized: true },
@@ -73,7 +74,7 @@ export function BottomNav() {
                     size={emphasized ? 24 : 20}
                     className={cn(
                       "transition-colors",
-                      active ? "text-white" : emphasized ? "text-brand-600" : "text-muted",
+                      active ? "text-white" : emphasized ? "text-accent-500" : "text-muted",
                     )}
                   />
                   <AnimatePresence>

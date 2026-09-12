@@ -86,7 +86,7 @@ export default async function CatalogPage({
                   href={`/?categoryId=${category.id}`}
                   className="flex flex-shrink-0 flex-col items-center gap-1.5"
                 >
-                  <span className="flex h-14 w-14 items-center justify-center rounded-full bg-surface-soft text-ink shadow-soft transition-transform hover:scale-105 lg:h-16 lg:w-16">
+                  <span className="flex h-14 w-14 items-center justify-center rounded-full bg-brand-50 text-brand-600 shadow-soft transition-transform hover:scale-105 dark:bg-brand-900/30 dark:text-brand-300 lg:h-16 lg:w-16">
                     <Icon size={22} strokeWidth={1.75} />
                   </span>
                   <span className="max-w-[64px] truncate text-xs font-semibold text-muted">

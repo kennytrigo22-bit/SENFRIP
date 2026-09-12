@@ -29,8 +29,8 @@ function Logo({ className }: { className?: string }) {
       {/* Le fichier d'icône a un fond blanc opaque (pas de transparence) : on
           l'assume en tuile blanche arrondie, comme la déclinaison "app icon"
           de la planche de logo. Invisible sur l'en-tête clair, lisible en
-          mode sombre au lieu d'un rectangle blanc brut.
-          eslint-disable-next-line @next/next/no-img-element */}
+          mode sombre au lieu d'un rectangle blanc brut. */}
+      {/* eslint-disable-next-line @next/next/no-img-element */}
       <img
         src="/logo-katikati-icon.png"
         alt=""
