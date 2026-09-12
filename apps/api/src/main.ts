@@ -49,9 +49,9 @@ async function bootstrap() {
   // exposer le schéma complet publiquement).
   if (config.get<string>("nodeEnv") !== "production") {
     const swaggerConfig = new DocumentBuilder()
-      .setTitle("SENFRIP API")
+      .setTitle("KatiKati API")
       .setDescription(
-        "API REST de la marketplace SENFRIP (vêtements/chaussures/accessoires de seconde main). " +
+        "API REST de la marketplace KatiKati — le carrefour de la seconde main (tout objet d'occasion : vêtements, meubles, électronique...). " +
           "Les routes authentifiées attendent un header `Authorization: Bearer <accessToken>`.",
       )
       .setVersion("1.0")
@@ -64,7 +64,7 @@ async function bootstrap() {
   const port = config.get<number>("port") ?? 4000;
   await app.listen(port);
   // eslint-disable-next-line no-console
-  console.log(`SENFRIP API démarrée sur http://localhost:${port}/api`);
+  console.log(`KatiKati API démarrée sur http://localhost:${port}/api`);
 }
 
 bootstrap();

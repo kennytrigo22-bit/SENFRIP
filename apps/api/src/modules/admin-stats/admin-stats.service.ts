@@ -30,7 +30,7 @@ export class AdminStatsService {
     ] = await Promise.all([
       this.prisma.order.count(),
       this.prisma.transaction.aggregate({
-        where: { type: TransactionType.COMMISSION_SENFRIP, status: TransactionStatus.CONFIRMEE },
+        where: { type: TransactionType.COMMISSION_KATIKATI, status: TransactionStatus.CONFIRMEE },
         _sum: { amount: true },
       }),
       this.prisma.vendorSettlement.aggregate({
@@ -125,7 +125,7 @@ export class AdminStatsService {
       this.prisma.article.count({ where: { status: ArticleStatus.EN_LIGNE } }),
       this.prisma.article.count({ where: { status: ArticleStatus.VENDU } }),
       this.prisma.transaction.aggregate({
-        where: { type: TransactionType.COMMISSION_SENFRIP, status: TransactionStatus.CONFIRMEE },
+        where: { type: TransactionType.COMMISSION_KATIKATI, status: TransactionStatus.CONFIRMEE },
         _sum: { amount: true },
       }),
       this.prisma.subOrder.findMany({

@@ -429,7 +429,7 @@ export default function EditArticlePage() {
         {priceNumber > 0 && rates && (
           <Alert variant="neutral">
             Vous recevrez <strong>{sellerNetAmount.toLocaleString("fr-FR")} FCFA</strong> (commission
-            SENFRIP {rates.commissionRatePercent}% = {commissionAmount.toLocaleString("fr-FR")} FCFA)
+            KatiKati {rates.commissionRatePercent}% = {commissionAmount.toLocaleString("fr-FR")} FCFA)
           </Alert>
         )}
 

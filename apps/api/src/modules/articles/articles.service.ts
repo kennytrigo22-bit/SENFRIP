@@ -7,7 +7,7 @@ import {
 } from "@nestjs/common";
 import { Cron, CronExpression } from "@nestjs/schedule";
 import { ArticleStatus, CguCgvType, Prisma } from "@prisma/client";
-import { SystemParameterKey } from "@senfrip/shared";
+import { SystemParameterKey } from "@katikati/shared";
 import { PrismaService } from "../../prisma/prisma.service";
 import { SystemParametersService } from "../../system-parameters/system-parameters.service";
 import { AgreementsService } from "../agreements/agreements.service";
@@ -470,7 +470,7 @@ export class ArticlesService {
       admins.map((admin) =>
         this.notifications.notifyUser(admin.id, {
           template: "article_submitted",
-          subject: "Nouvel article publié — SENFRIP",
+          subject: "Nouvel article publié — KatiKati",
           text,
         }),
       ),
@@ -494,7 +494,7 @@ export class ArticlesService {
       followers.map((f) =>
         this.notifications.notifyUser(f.buyerId, {
           template: "vendor_new_listing",
-          subject: "Nouvel article d'un vendeur suivi — SENFRIP",
+          subject: "Nouvel article d'un vendeur suivi — KatiKati",
           text: `${sellerName} vient de publier un nouvel article : "${title}".`,
         }),
       ),

@@ -74,7 +74,7 @@ export default function AdminDashboardPage() {
   return (
     <main className="mx-auto w-full max-w-7xl">
       <PageHeader title="Tableau de bord" backHref="/dashboard" />
-      <p className="mb-6 text-sm text-muted">Vue d&apos;ensemble de la marketplace SENFRIP.</p>
+      <p className="mb-6 text-sm text-muted">Vue d&apos;ensemble de la marketplace KatiKati.</p>
 
       {error && <p className="mb-4 text-sm text-danger">{error}</p>}
 

@@ -154,7 +154,7 @@ export default function TicketDetailPage() {
               className={`max-w-[85%] space-y-2 ${m.isAdminReply ? "bg-surface-soft" : "border-transparent bg-brand-600"}`}
             >
               <p className={`text-[11px] font-semibold ${m.isAdminReply ? "text-muted" : "text-white/70"}`}>
-                {m.isAdminReply ? "SENFRIP" : `${m.author.firstName ?? "Vous"}`} ·{" "}
+                {m.isAdminReply ? "KatiKati" : `${m.author.firstName ?? "Vous"}`} ·{" "}
                 {new Date(m.createdAt).toLocaleString("fr-FR")}
               </p>
               {m.text && <p className={`text-sm ${m.isAdminReply ? "text-ink" : "text-white"}`}>{m.text}</p>}

@@ -8,6 +8,7 @@ import { ThemeToggle } from "@/components/theme-toggle";
 import { NotificationBell } from "@/components/notification-bell";
 import { MessagesBell } from "@/components/messages-bell";
 import { ProfileAvatar } from "@/components/profile-avatar";
+import { BrandWordmark } from "@/components/brand-wordmark";
 import { useCartCount } from "@/hooks/use-cart-count";
 import { AUTH_PREFIXES, BACK_OFFICE_PREFIXES } from "@/lib/route-groups";
 import { cn } from "@/lib/utils";
@@ -23,11 +24,11 @@ function Logo({ className }: { className?: string }) {
     <motion.span
       whileHover={{ scale: 1.03 }}
       transition={{ duration: 0.2 }}
-      className={`inline-flex items-center gap-2 font-heading font-extrabold uppercase tracking-tight text-brand-600 ${className ?? ""}`}
+      className={`inline-flex items-center gap-2 ${className ?? ""}`}
     >
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src="/logo-senfrip-icon.png" alt="" className="h-7 w-7 flex-shrink-0 object-contain" />
-      Senfrip
+      <img src="/logo-katikati-icon.png" alt="" className="h-7 w-7 flex-shrink-0 object-contain" />
+      <BrandWordmark className="font-extrabold" />
     </motion.span>
   );
 }

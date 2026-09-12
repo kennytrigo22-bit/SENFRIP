@@ -1,6 +1,6 @@
 import { BadRequestException, ConflictException, Injectable, NotFoundException } from "@nestjs/common";
 import { VendorSanctionAction } from "@prisma/client";
-import { SystemParameterKey } from "@senfrip/shared";
+import { SystemParameterKey } from "@katikati/shared";
 import { PrismaService } from "../../prisma/prisma.service";
 import { SystemParametersService } from "../../system-parameters/system-parameters.service";
 import { NotificationsService } from "../../notifications/notifications.service";
@@ -67,7 +67,7 @@ export class VendorSanctionsService {
 
       await this.notifications.notifyUser(vendorProfile.userId, {
         template: "vendor_suspended",
-        subject: "Compte vendeur suspendu — SENFRIP",
+        subject: "Compte vendeur suspendu — KatiKati",
         text: `Suite à un ${incidentNumber}e incident (non-dépôt ou non-récupération d'article en litige), votre compte vendeur est suspendu ${suspensionDays} jours (jusqu'au ${suspendedUntil.toLocaleDateString("fr-FR")}).`,
       });
       return;
@@ -79,7 +79,7 @@ export class VendorSanctionsService {
     });
     await this.notifications.notifyUser(vendorProfile.userId, {
       template: "vendor_warning",
-      subject: "Avertissement — SENFRIP",
+      subject: "Avertissement — KatiKati",
       text: "Un incident a été enregistré sur votre profil vendeur (non-dépôt ou non-récupération d'un article en litige). Vous ne percevrez aucun gain pour cet article.",
     });
   }
@@ -145,7 +145,7 @@ export class VendorSanctionsService {
 
     await this.notifications.notifyUser(vendorProfile.userId, {
       template: "vendor_banned",
-      subject: "Compte vendeur banni — SENFRIP",
+      subject: "Compte vendeur banni — KatiKati",
       text: `Votre compte vendeur a été banni définitivement après revue de votre dossier (${incidentNumber} incidents). Motif : ${note}`,
     });
 
@@ -184,7 +184,7 @@ export class VendorSanctionsService {
 
     await this.notifications.notifyUser(vendorProfile.userId, {
       template: "vendor_suspension_lifted",
-      subject: "Suspension levée — SENFRIP",
+      subject: "Suspension levée — KatiKati",
       text: `Votre compte vendeur n'est plus suspendu, vous pouvez de nouveau publier et vendre. Motif : ${note}`,
     });
 

@@ -90,7 +90,7 @@ export default function VendorProfilePage() {
       <PageHeader title="Profil vendeur" backHref="/vendeur" />
       <p className="mt-1 mb-6 text-sm text-neutral-500">
         Renseignez votre point relais préféré et votre moyen de reversement pour commencer à
-        vendre sur SENFRIP.
+        vendre sur KatiKati.
       </p>
 
       <form onSubmit={handleSubmit} className="space-y-4">

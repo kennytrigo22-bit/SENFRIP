@@ -1,5 +1,5 @@
 {
-  "name": "senfrip",
+  "name": "katikati",
   "version": "0.1.0",
   "private": true,
   "engines": {
@@ -10,9 +10,9 @@
     "build": "turbo run build",
     "lint": "turbo run lint",
     "test": "turbo run test",
-    "db:migrate": "pnpm --filter @senfrip/api prisma:migrate",
-    "db:seed": "pnpm --filter @senfrip/api prisma:seed",
-    "db:studio": "pnpm --filter @senfrip/api prisma:studio"
+    "db:migrate": "pnpm --filter @katikati/api prisma:migrate",
+    "db:seed": "pnpm --filter @katikati/api prisma:seed",
+    "db:studio": "pnpm --filter @katikati/api prisma:studio"
   },
   "devDependencies": {
     "turbo": "^2.1.3",

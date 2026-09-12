@@ -81,7 +81,7 @@ export function BoostArticleButton({ articleId }: { articleId: string }) {
   if (step === "success") {
     return (
       <p className="mt-1.5 text-xs font-semibold text-success">
-        Demande envoyée ! L&apos;équipe SENFRIP vérifie votre paiement — votre boost sera actif dans un délai de
+        Demande envoyée ! L&apos;équipe KatiKati vérifie votre paiement — votre boost sera actif dans un délai de
         10 minutes à 1 heure.
       </p>
     );

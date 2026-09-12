@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Globe } from "lucide-react";
+import { BrandWordmark, BRAND_NAME, BRAND_TAGLINE } from "@/components/brand-wordmark";
 
 const COLUMNS = [
   {
@@ -33,9 +34,8 @@ export function SiteFooter() {
     <footer className="mt-auto hidden bg-[#161d18] px-8 pb-8 pt-16 text-white lg:block">
       <div className="mx-auto grid max-w-7xl grid-cols-4 gap-8">
         <div className="col-span-1">
-          <span className="mb-4 block font-heading text-2xl font-extrabold uppercase tracking-tight text-brand-400">
-            Senfrip
-          </span>
+          <BrandWordmark onDark className="mb-1 block text-2xl font-extrabold" />
+          <p className="mb-4 text-sm font-semibold text-accent-400">{BRAND_TAGLINE}</p>
           <p className="mb-6 text-sm text-white/70">
             La marketplace de seconde main au Sénégal. Achetez, vendez, donnez une nouvelle vie à vos
             objets.
@@ -60,7 +60,7 @@ export function SiteFooter() {
         ))}
       </div>
       <p className="mx-auto mt-12 max-w-7xl border-t border-white/10 pt-6 text-xs text-white/50">
-        © {new Date().getFullYear()} SENFRIP. Tous droits réservés.
+        © {new Date().getFullYear()} {BRAND_NAME}. Tous droits réservés.
       </p>
     </footer>
   );

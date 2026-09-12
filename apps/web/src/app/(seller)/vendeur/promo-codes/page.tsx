@@ -91,7 +91,7 @@ export default function VendorPromoCodesPage() {
     <main className="mx-auto w-full max-w-5xl px-5 py-6 lg:px-8 lg:py-10">
       <PageHeader title="Mes codes promo" backHref="/vendeur" />
       <p className="mb-6 text-sm text-muted lg:max-w-2xl">
-        Vos codes ne s&apos;appliquent qu&apos;à vos propres articles. La commission SENFRIP est
+        Vos codes ne s&apos;appliquent qu&apos;à vos propres articles. La commission KatiKati est
         calculée sur le prix après remise.
       </p>
 

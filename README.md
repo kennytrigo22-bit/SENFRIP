@@ -1,10 +1,10 @@
-# SENFRIP
+# KatiKati
 
 Marketplace de vente de vêtements, chaussures et accessoires de seconde main au
 Sénégal — vendeurs particuliers ↔ acheteurs, dépôt vendeur en point relais,
-livraison assurée par SENFRIP, paiement cash à la livraison.
+livraison assurée par KatiKati, paiement cash à la livraison.
 
-Cahier des charges complet : [`SENFRIP_Cahier_des_charges.md`](./SENFRIP_Cahier_des_charges.md).
+Cahier des charges complet : [`KatiKati_Cahier_des_charges.md`](./KatiKati_Cahier_des_charges.md).
 Schéma de base de données documenté : [`docs/DATABASE.md`](./docs/DATABASE.md).
 
 ## Stack technique
@@ -54,8 +54,8 @@ Démarre l'API (`http://localhost:4000/api`) et le web (`http://localhost:3000`)
 en parallèle via Turborepo. Pour lancer un seul workspace :
 
 ```bash
-pnpm --filter @senfrip/api dev
-pnpm --filter @senfrip/web dev
+pnpm --filter @katikati/api dev
+pnpm --filter @katikati/web dev
 ```
 
 Vérifier que tout fonctionne : `http://localhost:3000` doit afficher

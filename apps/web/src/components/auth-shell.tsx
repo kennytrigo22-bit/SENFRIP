@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { AuthBackdrop } from "@/components/auth-backdrop";
+import { BrandWordmark, BRAND_NAME, BRAND_TAGLINE } from "@/components/brand-wordmark";
 
 export function AuthShell({
   title,
@@ -28,8 +29,9 @@ export function AuthShell({
             <div className="pointer-events-none absolute bottom-24 left-10 h-40 w-40 rounded-full bg-white/10" />
           </>
         )}
+        <BrandWordmark onDark className="relative mb-3 text-3xl font-extrabold" />
         <h2 className="relative font-heading text-4xl font-extrabold leading-tight">
-          Rejoignez le mouvement de la seconde main.
+          {BRAND_TAGLINE}.
         </h2>
         <p className="relative mt-4 max-w-md text-white/85">
           Achetez et vendez tout objet de seconde main de qualité au Sénégal. Simple, sûr et fiable.
@@ -43,8 +45,8 @@ export function AuthShell({
             <Link href="/">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
-                src="/logo-senfrip-icon.png"
-                alt="SENFRIP"
+                src="/logo-katikati-icon.png"
+                alt={BRAND_NAME}
                 className="h-16 w-16 rounded-xl object-contain shadow-soft"
               />
             </Link>

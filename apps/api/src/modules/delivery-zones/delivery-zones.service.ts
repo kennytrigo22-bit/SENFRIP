@@ -1,5 +1,5 @@
 import { BadRequestException, ConflictException, Injectable, NotFoundException } from "@nestjs/common";
-import { SystemParameterKey } from "@senfrip/shared";
+import { SystemParameterKey } from "@katikati/shared";
 import { PrismaService } from "../../prisma/prisma.service";
 import { SystemParametersService } from "../../system-parameters/system-parameters.service";
 import { CreateDeliveryZoneDto } from "./dto/create-delivery-zone.dto";

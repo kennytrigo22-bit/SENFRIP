@@ -116,7 +116,7 @@ export default function DisputeDetailPage() {
 
       {dispute.decisionNote && (
         <Alert variant={dispute.status === "REJETE" ? "danger" : "neutral"} className="mb-4">
-          Décision SENFRIP : {dispute.decisionNote}
+          Décision KatiKati : {dispute.decisionNote}
         </Alert>
       )}
 

@@ -1,8 +1,8 @@
 import { getCookie, setCookie } from "./cookies";
 
-const SESSION_STORAGE_KEY = "senfrip_analytics_session";
-const VISITOR_COOKIE = "senfrip_visitor_id";
-const CONSENT_COOKIE = "senfrip_cookie_consent";
+const SESSION_STORAGE_KEY = "katikati_analytics_session";
+const VISITOR_COOKIE = "katikati_visitor_id";
+const CONSENT_COOKIE = "katikati_cookie_consent";
 const VISITOR_COOKIE_DAYS = 365;
 const FLUSH_INTERVAL_MS = 5000;
 const MAX_QUEUE_SIZE = 50;

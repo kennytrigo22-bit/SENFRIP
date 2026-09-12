@@ -56,7 +56,7 @@ if (!isDev) {
 
 /** @type {import('next').NextConfig} */
 const nextConfig = {
-  transpilePackages: ["@senfrip/shared"],
+  transpilePackages: ["@katikati/shared"],
   // Contourne un bug connu du pool de workers de génération statique de
   // Next.js 15.5.x (race condition intermittente : "Cannot read properties
   // of null (reading 'useContext')" sur une page aléatoire à chaque build,

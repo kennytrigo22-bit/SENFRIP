@@ -18,12 +18,12 @@ COPY --from=deps /repo/node_modules ./node_modules
 COPY --from=deps /repo/apps/api/node_modules ./apps/api/node_modules
 COPY --from=deps /repo/packages/shared/node_modules ./packages/shared/node_modules
 COPY . .
-RUN pnpm --filter @senfrip/shared build
-RUN pnpm --filter @senfrip/api exec prisma generate
-RUN pnpm --filter @senfrip/api build
+RUN pnpm --filter @katikati/shared build
+RUN pnpm --filter @katikati/api exec prisma generate
+RUN pnpm --filter @katikati/api build
 # Ne conserve que les dépendances de production dans node_modules pour
 # l'image finale (évite d'embarquer devDependencies : jest, eslint, etc.)
-RUN pnpm --filter @senfrip/api --prod deploy --legacy /repo/prod-api
+RUN pnpm --filter @katikati/api --prod deploy --legacy /repo/prod-api
 
 # --- Runtime ---
 FROM node:22-alpine AS runner

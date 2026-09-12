@@ -84,7 +84,7 @@ export default function InscriptionPage() {
   return (
     <AuthShell
       title="Créer un compte"
-      subtitle="Achetez et vendez en toute confiance sur SENFRIP."
+      subtitle="Achetez et vendez en toute confiance sur KatiKati."
       image="/marketing/auth-inscription.jpg"
     >
       <div className="rounded-card border border-border bg-surface p-6 shadow-soft">

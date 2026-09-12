@@ -1,4 +1,4 @@
-name: senfrip
+name: katikati
 
 services:
   postgres:

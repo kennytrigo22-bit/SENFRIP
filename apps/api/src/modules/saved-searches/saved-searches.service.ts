@@ -77,7 +77,7 @@ export class SavedSearchesService {
         if (match === 0) return;
         await this.notifications.notifyUser(search.buyerId, {
           template: "saved_search_match",
-          subject: "Nouvelle annonce correspondant à votre recherche — SENFRIP",
+          subject: "Nouvelle annonce correspondant à votre recherche — KatiKati",
           text: `Un nouvel article correspond à votre recherche${search.label ? ` "${search.label}"` : ""} : "${article.title}".`,
         });
       }),

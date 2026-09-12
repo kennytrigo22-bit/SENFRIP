@@ -98,7 +98,7 @@ export default function AdminAnalyticsPage() {
     <main className="mx-auto w-full max-w-6xl">
       <PageHeader title="Comportement utilisateurs" backHref="/admin" />
       <p className="mb-6 text-sm text-muted">
-        Pages vues, parcours d&apos;achat et carte de chaleur des clics — collectés sur SENFRIP même,
+        Pages vues, parcours d&apos;achat et carte de chaleur des clics — collectés sur KatiKati même,
         aucune donnée envoyée à un tiers.
       </p>
 

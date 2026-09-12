@@ -12,7 +12,7 @@ import {
   TransactionType,
   VendorIncidentType,
 } from "@prisma/client";
-import { SystemParameterKey } from "@senfrip/shared";
+import { SystemParameterKey } from "@katikati/shared";
 import { PrismaService } from "../../prisma/prisma.service";
 import { SystemParametersService } from "../../system-parameters/system-parameters.service";
 import { AgreementsService } from "../agreements/agreements.service";
@@ -587,7 +587,7 @@ export class OrdersService {
 
     await this.notifications.notifyUser(subOrder.sellerId, {
       template: "sub_order_deposited",
-      subject: "Dépôt confirmé — SENFRIP",
+      subject: "Dépôt confirmé — KatiKati",
       text: "Votre article a bien été déposé et réceptionné au point relais.",
     });
 
@@ -645,12 +645,12 @@ export class OrdersService {
 
       await this.notifications.notifyUser(subOrder.order.buyerId, {
         template: "sub_order_deposit_expired",
-        subject: "Article non déposé — SENFRIP",
+        subject: "Article non déposé — KatiKati",
         text: "Un vendeur n'a pas déposé son article à temps. Cette partie de votre commande est annulée, aucun paiement n'est dû.",
       });
       await this.notifications.notifyUser(subOrder.sellerId, {
         template: "sub_order_deposit_expired_seller",
-        subject: "Délai de dépôt expiré — SENFRIP",
+        subject: "Délai de dépôt expiré — KatiKati",
         text: "Vous n'avez pas déposé votre article dans le délai imparti. La vente est annulée et un incident a été enregistré sur votre profil.",
       });
 
@@ -685,7 +685,7 @@ export class OrdersService {
     });
     await this.notifications.notifyUser(order.buyerId, {
       template: "order_consolidating",
-      subject: "Votre commande est en préparation — SENFRIP",
+      subject: "Votre commande est en préparation — KatiKati",
       text: "Tous vos articles ont été déposés. Votre commande est en cours de préparation pour la livraison.",
     });
   }
@@ -745,7 +745,7 @@ export class OrdersService {
 
     await this.notifications.notifyUser(order.buyerId, {
       template: "order_ready_for_delivery",
-      subject: "Votre commande est prête — SENFRIP",
+      subject: "Votre commande est prête — KatiKati",
       text: pickupText,
     });
 
@@ -865,13 +865,13 @@ export class OrdersService {
     const isPickup = order.receptionMode === ReceptionMode.POINT_RELAIS;
     await this.notifications.notifyUser(order.buyerId, {
       template: "order_delivered",
-      subject: isPickup ? "Commande récupérée — SENFRIP" : "Commande livrée — SENFRIP",
+      subject: isPickup ? "Commande récupérée — KatiKati" : "Commande livrée — KatiKati",
       text: `${isPickup ? "Votre commande a été retirée au point relais." : "Votre commande a été remise."} Vous avez ${signalementDelayHours}h pour signaler un problème, sans quoi elle sera considérée conforme.`,
     });
     for (const subOrder of order.subOrders) {
       await this.notifications.notifyUser(subOrder.sellerId, {
         template: "sub_order_delivered",
-        subject: isPickup ? "Vente récupérée par l'acheteur — SENFRIP" : "Vente livrée — SENFRIP",
+        subject: isPickup ? "Vente récupérée par l'acheteur — KatiKati" : "Vente livrée — KatiKati",
         text: `Votre article a été ${isPickup ? "récupéré par l'acheteur au point relais" : "livré à l'acheteur"}. Le règlement sera déclenché après validation.`,
       });
     }
@@ -922,7 +922,7 @@ export class OrdersService {
     const isPickupRefusal = order.receptionMode === ReceptionMode.POINT_RELAIS;
     await this.notifications.notifyUser(order.buyerId, {
       template: "order_refused",
-      subject: isPickupRefusal ? "Non-récupération constatée — SENFRIP" : "Livraison refusée — SENFRIP",
+      subject: isPickupRefusal ? "Non-récupération constatée — KatiKati" : "Livraison refusée — KatiKati",
       text: isPickupRefusal
         ? "Vous n'avez pas récupéré votre commande au point relais. Aucun paiement n'est dû."
         : "Vous avez refusé la livraison de votre commande. Aucun paiement n'est dû.",
@@ -930,7 +930,7 @@ export class OrdersService {
     for (const subOrder of order.subOrders) {
       await this.notifications.notifyUser(subOrder.sellerId, {
         template: "sub_order_refused",
-        subject: isPickupRefusal ? "Article non récupéré par l'acheteur — SENFRIP" : "Livraison refusée par l'acheteur — SENFRIP",
+        subject: isPickupRefusal ? "Article non récupéré par l'acheteur — KatiKati" : "Livraison refusée par l'acheteur — KatiKati",
         text: isPickupRefusal
           ? "L'acheteur n'a pas récupéré son article au point relais. Votre article est repassé en ligne."
           : "L'acheteur a refusé la livraison. Votre article est repassé en ligne.",
@@ -1017,7 +1017,7 @@ export class OrdersService {
 
     await this.notifications.notifyUser(subOrder.sellerId, {
       template: "sub_order_validated",
-      subject: "Vente validée — SENFRIP",
+      subject: "Vente validée — KatiKati",
       text: "L'acheteur a confirmé la conformité de l'article (ou le délai de signalement a expiré). Votre règlement va être programmé.",
     });
 
@@ -1046,8 +1046,8 @@ export class OrdersService {
     });
     await this.notifications.notifyUser(order.buyerId, {
       template: "order_completed",
-      subject: "Commande terminée — SENFRIP",
-      text: "Votre commande est terminée. Merci d'avoir utilisé SENFRIP !",
+      subject: "Commande terminée — KatiKati",
+      text: "Votre commande est terminée. Merci d'avoir utilisé KatiKati !",
     });
   }
 
@@ -1081,7 +1081,7 @@ export class OrdersService {
 
     await this.notifications.notifyUser(buyerId, {
       template: "order_confirmed",
-      subject: "Commande confirmée — SENFRIP",
+      subject: "Commande confirmée — KatiKati",
       text: `Votre commande de ${order.totalAmount.toLocaleString("fr-FR")} FCFA est confirmée. Vous serez notifié à chaque étape.`,
     });
 
@@ -1090,7 +1090,7 @@ export class OrdersService {
       const deadline = subOrder.depositDeadlineAt.toLocaleString("fr-FR");
       await this.notifications.notifyUser(subOrder.sellerId, {
         template: "sub_order_to_deposit",
-        subject: "Vous avez une vente — SENFRIP",
+        subject: "Vous avez une vente — KatiKati",
         text: `Vous avez vendu : ${titles}. Déposez l'article au point relais ${subOrder.depositPointRelais.name} avant le ${deadline}.`,
       });
     }

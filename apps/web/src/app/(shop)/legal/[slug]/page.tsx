@@ -13,14 +13,14 @@ const PAGE_TITLES: Record<LegalSlug, string> = {
   cookies: "Politique de cookies",
 };
 
-const COOKIES_CONTENT = `SENFRIP utilise des cookies strictement nécessaires au fonctionnement du site : maintien de
+const COOKIES_CONTENT = `KatiKati utilise des cookies strictement nécessaires au fonctionnement du site : maintien de
 votre session de connexion, contenu de votre panier, et préférence d'affichage clair/sombre.
 
 Nous n'utilisons aucun cookie publicitaire ni de traceur tiers à des fins de profilage. Ces
 cookies techniques ne peuvent pas être désactivés individuellement sans empêcher le
 fonctionnement du site (connexion, achats, publication d'articles).
 
-Vous pouvez à tout moment effacer les cookies stockés par SENFRIP depuis les réglages de votre
+Vous pouvez à tout moment effacer les cookies stockés par KatiKati depuis les réglages de votre
 navigateur.`;
 
 async function getActiveAgreement(type: "CGU" | "CGV_ACHETEUR") {

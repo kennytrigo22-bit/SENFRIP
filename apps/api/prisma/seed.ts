@@ -1,5 +1,5 @@
 import { PrismaClient, SystemParameterType, CguCgvType } from "@prisma/client";
-import { SystemParameterKey } from "@senfrip/shared";
+import { SystemParameterKey } from "@katikati/shared";
 
 const prisma = new PrismaClient();
 
@@ -207,7 +207,7 @@ async function seedSystemParameters() {
       key: SystemParameterKey.COMMISSION_RATE_PERCENT,
       value: "10",
       type: SystemParameterType.DECIMAL,
-      description: "Taux de commission SENFRIP sur chaque article vendu (%)",
+      description: "Taux de commission KatiKati sur chaque article vendu (%)",
     },
     {
       key: SystemParameterKey.VENDOR_SHARE_PERCENT,
@@ -325,17 +325,17 @@ async function seedCguCgv() {
     {
       type: CguCgvType.CGU,
       version: "1.0",
-      content: "Conditions Générales d'Utilisation de SENFRIP — version initiale à compléter.",
+      content: "Conditions Générales d'Utilisation de KatiKati — version initiale à compléter.",
     },
     {
       type: CguCgvType.CGV_VENDEUR,
       version: "1.0",
-      content: "Conditions Générales de Vente (vendeur) SENFRIP — version initiale à compléter.",
+      content: "Conditions Générales de Vente (vendeur) KatiKati — version initiale à compléter.",
     },
     {
       type: CguCgvType.CGV_ACHETEUR,
       version: "1.0",
-      content: "Conditions Générales de Vente (acheteur) SENFRIP — version initiale à compléter.",
+      content: "Conditions Générales de Vente (acheteur) KatiKati — version initiale à compléter.",
     },
   ];
 

@@ -22,7 +22,7 @@ import { SystemParametersService } from "../src/system-parameters/system-paramet
 // développement, pour exercer les vraies transactions Prisma — en particulier
 // la réservation atomique anti-double-vente, qui ne peut pas être testée
 // sérieusement avec une base mockée.
-describe("Flux critiques SENFRIP", () => {
+describe("Flux critiques KatiKati", () => {
   let app: INestApplication;
   let prisma: PrismaService;
   let ordersService: OrdersService;
@@ -228,7 +228,7 @@ describe("Flux critiques SENFRIP", () => {
     expect(settlement.sellerId).toBe(seller.id);
 
     const commissionTransaction = await prisma.transaction.findFirstOrThrow({
-      where: { subOrderItemId: subOrderItem.id, type: TransactionType.COMMISSION_SENFRIP },
+      where: { subOrderItemId: subOrderItem.id, type: TransactionType.COMMISSION_KATIKATI },
     });
     expect(commissionTransaction.amount).toBe(expectedCommission);
 

@@ -252,13 +252,13 @@ export class AuthService {
           expiresAt: new Date(Date.now() + PASSWORD_RESET_TTL_MS),
         },
       });
-      const message = `Votre code de réinitialisation SENFRIP est ${code}. Il expire dans 30 minutes.`;
+      const message = `Votre code de réinitialisation KatiKati est ${code}. Il expire dans 30 minutes.`;
       if (PHONE_REGEX.test(dto.identifier)) {
         await this.smsProvider.send(target, message);
       } else {
         await this.emailProvider.send({
           to: target,
-          subject: "Réinitialisation de votre mot de passe SENFRIP",
+          subject: "Réinitialisation de votre mot de passe KatiKati",
           html: `<p>${message}</p>`,
           text: message,
         });
@@ -346,7 +346,7 @@ export class AuthService {
     });
     await this.smsProvider.send(
       phone,
-      `Votre code de vérification SENFRIP est ${code}. Il expire dans 10 minutes.`,
+      `Votre code de vérification KatiKati est ${code}. Il expire dans 10 minutes.`,
     );
   }
 
@@ -364,7 +364,7 @@ export class AuthService {
     const link = `${this.config.get<string>("webAppUrl")}/verification-email?token=${token}`;
     await this.emailProvider.send({
       to: email,
-      subject: "Vérifiez votre email SENFRIP",
+      subject: "Vérifiez votre email KatiKati",
       html: `<p>Cliquez sur le lien suivant pour vérifier votre email : <a href="${link}">${link}</a></p>`,
       text: link,
     });
@@ -472,8 +472,8 @@ export class AuthService {
     const tokens = await this.issueTokenPair(user.id, user.isAdmin, user.adminRole);
     await this.notifications.notifyUser(user.id, {
       template: "account_verified",
-      subject: "Bienvenue sur SENFRIP !",
-      text: "Votre compte est vérifié. Vous pouvez désormais acheter et vendre en toute confiance sur SENFRIP.",
+      subject: "Bienvenue sur KatiKati !",
+      text: "Votre compte est vérifié. Vous pouvez désormais acheter et vendre en toute confiance sur KatiKati.",
     });
     return { verified: true, fullyVerified: true, user: this.toPublicUser(user), ...tokens };
   }

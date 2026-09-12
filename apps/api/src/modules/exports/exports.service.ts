@@ -150,7 +150,7 @@ export class ExportsService {
 
   private async generateExcel(data: ReportData): Promise<Buffer> {
     const workbook = new ExcelJS.Workbook();
-    workbook.creator = "SENFRIP";
+    workbook.creator = "KatiKati";
     workbook.created = new Date();
 
     const summarySheet = workbook.addWorksheet("Résumé");
@@ -163,7 +163,7 @@ export class ExportsService {
       { label: "Nombre de ventes", value: data.summary.salesCount },
       { label: "Chiffre d'affaires articles (FCFA)", value: data.summary.itemsRevenue },
       ...(data.scope === "ADMIN"
-        ? [{ label: "Commission SENFRIP collectée (FCFA)", value: data.summary.totalCommission }]
+        ? [{ label: "Commission KatiKati collectée (FCFA)", value: data.summary.totalCommission }]
         : [{ label: "Net perçu par le vendeur (FCFA)", value: data.summary.totalNetEarned }]),
       { label: "Total remises accordées (FCFA)", value: data.summary.totalDiscountGiven },
       { label: "Nombre d'avis", value: data.summary.reviewsCount },
@@ -224,7 +224,7 @@ export class ExportsService {
       doc.on("end", () => resolve(Buffer.concat(chunks)));
       doc.on("error", reject);
 
-      doc.fontSize(18).text("SENFRIP — Rapport", { align: "left" });
+      doc.fontSize(18).text("KatiKati — Rapport", { align: "left" });
       doc.fontSize(11).fillColor("#666666").text(`Période : ${data.periodLabel}`);
       doc
         .fillColor("#666666")
@@ -237,7 +237,7 @@ export class ExportsService {
         `Nombre de ventes : ${data.summary.salesCount}`,
         `Chiffre d'affaires articles : ${data.summary.itemsRevenue.toLocaleString("fr-FR")} FCFA`,
         data.scope === "ADMIN"
-          ? `Commission SENFRIP collectée : ${data.summary.totalCommission.toLocaleString("fr-FR")} FCFA`
+          ? `Commission KatiKati collectée : ${data.summary.totalCommission.toLocaleString("fr-FR")} FCFA`
           : `Net perçu : ${data.summary.totalNetEarned.toLocaleString("fr-FR")} FCFA`,
         `Total remises accordées : ${data.summary.totalDiscountGiven.toLocaleString("fr-FR")} FCFA`,
         `Avis reçus : ${data.summary.reviewsCount} (note moyenne ${data.summary.ratingAverage.toFixed(2)}/5)`,

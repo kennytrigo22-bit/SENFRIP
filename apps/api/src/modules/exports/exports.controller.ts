@@ -24,7 +24,7 @@ export class ExportsController {
   @Get("admin/exports/report")
   async adminReport(@Query() query: ReportQueryDto, @Res() res: Response) {
     const buffer = await this.exportsService.generateForAdmin(query.period, query.format);
-    this.send(res, buffer, query.format, `senfrip-rapport-admin-${query.period}`);
+    this.send(res, buffer, query.format, `katikati-rapport-admin-${query.period}`);
   }
 
   @Get("vendor/exports/report")
@@ -34,7 +34,7 @@ export class ExportsController {
     @Res() res: Response,
   ) {
     const buffer = await this.exportsService.generateForVendor(user.id, query.period, query.format);
-    this.send(res, buffer, query.format, `senfrip-rapport-vendeur-${query.period}`);
+    this.send(res, buffer, query.format, `katikati-rapport-vendeur-${query.period}`);
   }
 
   private send(res: Response, buffer: Buffer, format: ReportFormat, filenameBase: string) {

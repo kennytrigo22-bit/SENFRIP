@@ -1,7 +1,7 @@
 import { BadRequestException, ConflictException, ForbiddenException, Injectable, NotFoundException } from "@nestjs/common";
 import { Cron, CronExpression } from "@nestjs/schedule";
 import { ArticleStatus, BoostStatus, TransactionStatus, TransactionType } from "@prisma/client";
-import { SystemParameterKey } from "@senfrip/shared";
+import { SystemParameterKey } from "@katikati/shared";
 import { PrismaService } from "../../prisma/prisma.service";
 import { SystemParametersService } from "../../system-parameters/system-parameters.service";
 import { NotificationsService } from "../../notifications/notifications.service";
@@ -83,7 +83,7 @@ export class ListingBoostsService {
       admins.map((admin) =>
         this.notifications.notifyUser(admin.id, {
           template: "boost_payment_submitted",
-          subject: "Nouvelle demande de mise en avant — SENFRIP",
+          subject: "Nouvelle demande de mise en avant — KatiKati",
           text: `Un vendeur déclare avoir déposé ${amount.toLocaleString("fr-FR")} FCFA pour booster "${articleTitle}" depuis le numéro ${payerPhone}. Vérifiez la réception du paiement puis validez depuis le back-office.`,
         }),
       ),

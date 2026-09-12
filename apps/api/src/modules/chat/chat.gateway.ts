@@ -78,7 +78,7 @@ export class ChatGateway implements OnGatewayConnection, OnGatewayDisconnect {
     if (!this.isOnline(recipientId)) {
       await this.notifications.notifyUser(recipientId, {
         template: "chat_new_message",
-        subject: "Nouveau message — SENFRIP",
+        subject: "Nouveau message — KatiKati",
         text: "Vous avez reçu un nouveau message. Ouvrez l'application pour y répondre.",
       });
     }

@@ -1,5 +1,5 @@
 {
-  "name": "@senfrip/api",
+  "name": "@katikati/api",
   "version": "0.1.0",
   "private": true,
   "scripts": {
@@ -35,7 +35,7 @@
     "@nestjs/throttler": "^6.2.1",
     "@nestjs/websockets": "^10.4.22",
     "@prisma/client": "^5.20.0",
-    "@senfrip/shared": "workspace:*",
+    "@katikati/shared": "workspace:*",
     "argon2": "^0.41.1",
     "bullmq": "^5.21.2",
     "class-transformer": "^0.5.1",

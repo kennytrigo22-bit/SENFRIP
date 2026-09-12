@@ -1,5 +1,5 @@
 {
-  "name": "@senfrip/shared",
+  "name": "@katikati/shared",
   "version": "0.1.0",
   "private": true,
   "main": "dist/index.js",

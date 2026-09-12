@@ -1,4 +1,4 @@
-# Base de données SENFRIP
+# Base de données KatiKati
 
 PostgreSQL, schéma géré par [Prisma](https://www.prisma.io/) — source de vérité :
 [`apps/api/prisma/schema.prisma`](../apps/api/prisma/schema.prisma).

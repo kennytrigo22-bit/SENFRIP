@@ -6,7 +6,7 @@ import {
   TransactionStatus,
   TransactionType,
 } from "@prisma/client";
-import { SystemParameterKey } from "@senfrip/shared";
+import { SystemParameterKey } from "@katikati/shared";
 import { PrismaService } from "../../prisma/prisma.service";
 import { SystemParametersService } from "../../system-parameters/system-parameters.service";
 import { NotificationsService } from "../../notifications/notifications.service";
@@ -53,7 +53,7 @@ export class VendorSettlementsService {
 
         await tx.transaction.create({
           data: {
-            type: TransactionType.COMMISSION_SENFRIP,
+            type: TransactionType.COMMISSION_KATIKATI,
             status: TransactionStatus.CONFIRMEE,
             amount: item.commissionAmount,
             subOrderItemId: item.id,
@@ -78,7 +78,7 @@ export class VendorSettlementsService {
 
     await this.notifications.notifyUser(subOrder.sellerId, {
       template: "settlement_scheduled",
-      subject: "Règlement programmé — SENFRIP",
+      subject: "Règlement programmé — KatiKati",
       text: `Votre règlement sera versé entre le ${scheduledWindowStart.toLocaleString("fr-FR")} et le ${scheduledWindowEnd.toLocaleString("fr-FR")}.`,
     });
   }
@@ -157,7 +157,7 @@ export class VendorSettlementsService {
 
     await this.notifications.notifyUser(settlement.sellerId, {
       template: "settlement_paid",
-      subject: "Règlement effectué — SENFRIP",
+      subject: "Règlement effectué — KatiKati",
       text: `Vous avez reçu ${settlement.amount.toLocaleString("fr-FR")} FCFA via ${method === PayoutMethod.WAVE ? "Wave" : "Orange Money"}.`,
     });
 

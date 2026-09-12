@@ -59,7 +59,7 @@ export default function SupportPage() {
             <MessageSquareText size={18} strokeWidth={2} />
           </span>
           <div className="flex-1">
-            <p className="text-sm font-semibold text-ink">Donner votre avis sur SENFRIP</p>
+            <p className="text-sm font-semibold text-ink">Donner votre avis sur KatiKati</p>
             <p className="text-xs text-muted">Suggestion, avis, note du site</p>
           </div>
         </Card>

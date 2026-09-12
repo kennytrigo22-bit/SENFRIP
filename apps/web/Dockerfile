@@ -23,8 +23,8 @@ ARG S3_PUBLIC_BASE_URL
 ENV NEXT_PUBLIC_API_URL=$NEXT_PUBLIC_API_URL
 ENV S3_PUBLIC_BASE_URL=$S3_PUBLIC_BASE_URL
 ENV NODE_ENV=production
-RUN pnpm --filter @senfrip/shared build
-RUN pnpm --filter @senfrip/web build
+RUN pnpm --filter @katikati/shared build
+RUN pnpm --filter @katikati/web build
 
 # --- Runtime : image finale minimale (sortie "standalone" de Next.js) ---
 FROM node:22-alpine AS runner

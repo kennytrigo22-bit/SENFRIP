@@ -1,4 +1,4 @@
-// Schéma de base de données SENFRIP — voir docs/DATABASE.md pour la documentation
+// Schéma de base de données KatiKati — voir docs/DATABASE.md pour la documentation
 // détaillée table par table et la correspondance avec le cahier des charges.
 
 generator client {
@@ -100,7 +100,7 @@ enum PaymentMethod {
 
 enum TransactionType {
   CASH_COLLECTE
-  COMMISSION_SENFRIP
+  COMMISSION_KATIKATI
   REGLEMENT_VENDEUR
   REMBOURSEMENT_ACHETEUR
   FRAIS_LIVRAISON

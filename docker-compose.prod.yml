@@ -1,4 +1,4 @@
-name: senfrip
+name: katikati
 
 # Compose de production : à l'inverse de docker-compose.yml (dev), aucune
 # variable n'a de valeur par défaut ici — un déploiement sans .env complet

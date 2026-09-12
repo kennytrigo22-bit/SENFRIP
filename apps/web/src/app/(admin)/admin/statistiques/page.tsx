@@ -60,7 +60,7 @@ export default async function AdminStatsPage() {
           <p className="font-heading text-2xl font-extrabold text-brand-600">
             {stats.commissionCollectee.toLocaleString("fr-FR")} FCFA
           </p>
-          <p className="text-xs font-semibold text-muted">Commission SENFRIP collectée</p>
+          <p className="text-xs font-semibold text-muted">Commission KatiKati collectée</p>
         </Card>
         <Card>
           <p className="font-heading text-2xl font-extrabold text-brand-600">

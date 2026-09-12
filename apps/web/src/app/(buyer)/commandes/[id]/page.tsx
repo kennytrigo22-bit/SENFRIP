@@ -132,7 +132,7 @@ export default async function OrderDetailPage({ params }: { params: Promise<{ id
               )}
               {subOrder.status === "LITIGE_SIGNALE" && (
                 <p className="mb-2 text-xs text-muted">
-                  Signalement en cours d&apos;examen par SENFRIP.{" "}
+                  Signalement en cours d&apos;examen par KatiKati.{" "}
                   <Link href="/litiges" className="text-brand-600">
                     Voir mes litiges →
                   </Link>

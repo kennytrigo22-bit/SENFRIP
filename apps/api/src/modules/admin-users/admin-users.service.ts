@@ -160,7 +160,7 @@ export class AdminUsersService {
       dto.status === "BANNED" ? "banni" : dto.status === "SUSPENDED" ? "suspendu" : "réactivé";
     await this.notifications.notifyUser(id, {
       template: "account_status_changed",
-      subject: "Statut de votre compte SENFRIP",
+      subject: "Statut de votre compte KatiKati",
       text: dto.reason
         ? `Votre compte a été ${statusLabel}. Motif : ${dto.reason}`
         : `Votre compte a été ${statusLabel}.`,

@@ -2,6 +2,7 @@
 
 import { motion } from "framer-motion";
 import { ShoppingBag } from "lucide-react";
+import { BrandWordmark } from "@/components/brand-wordmark";
 
 const ITEMS = [
   { color: "bg-brand-600", left: "30%", delay: 0 },
@@ -28,9 +29,8 @@ export function LoadingScreen() {
       <motion.span
         animate={{ opacity: [0.4, 1, 0.4] }}
         transition={{ duration: 1.6, repeat: Infinity, ease: "easeInOut" }}
-        className="font-heading text-lg italic text-brand-600"
       >
-        Senfrip
+        <BrandWordmark className="text-lg font-extrabold" />
       </motion.span>
     </main>
   );

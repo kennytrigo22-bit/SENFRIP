@@ -4,14 +4,14 @@
 
 @layer base {
   :root {
-    /* Mode clair — quasi-blanc menthe, encre verte foncée, émeraude en accent
-       (charte SENFRIP v2, dérivée de la maquette Stitch) */
-    --color-bg: 244 251 243;
+    /* Mode clair — crème très clair (le fond du logo KatiKati), encre vert
+       forêt quasi noire, vert et orange de la marque en accents */
+    --color-bg: 250 249 245;
     --color-surface: 255 255 255;
-    --color-surface-soft: 238 246 237;
-    --color-ink: 22 29 24;
-    --color-muted: 61 74 65;
-    --color-border: 188 202 190;
+    --color-surface-soft: 243 241 235;
+    --color-ink: 17 31 24;
+    --color-muted: 88 99 91;
+    --color-border: 218 215 206;
   }
 
   .dark {
@@ -19,9 +19,9 @@
     --color-bg: 19 19 19;
     --color-surface: 30 30 30;
     --color-surface-soft: 42 42 42;
-    --color-ink: 225 227 223;
-    --color-muted: 188 202 190;
-    --color-border: 61 74 65;
+    --color-ink: 226 228 223;
+    --color-muted: 175 183 176;
+    --color-border: 58 68 61;
   }
 
   html {

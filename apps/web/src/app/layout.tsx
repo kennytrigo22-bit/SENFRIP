@@ -12,7 +12,7 @@ import { CookieConsentBanner } from "@/components/cookie-consent-banner";
 // next/font/google : évite toute dépendance réseau au démarrage — le
 // téléchargement via Google Fonts échoue dans certains environnements
 // (proxy/certificat TLS) et fait silencieusement retomber sur la police
-// système, ce qui ne doit jamais arriver pour la charte SENFRIP v2.
+// système, ce qui ne doit jamais arriver pour la charte KatiKati.
 const hankenGrotesk = localFont({
   src: "../fonts/HankenGrotesk-Variable.woff2",
   weight: "100 900",
@@ -21,16 +21,17 @@ const hankenGrotesk = localFont({
 });
 
 export const metadata: Metadata = {
-  title: "SENFRIP — Achat & vente d'occasion au Sénégal",
+  title: "KatiKati — Le carrefour de la seconde main",
   description:
     "Achetez et vendez vêtements, meubles, électronique et tout objet de seconde main partout au Sénégal.",
+  icons: { icon: "/logo-katikati-icon.png", apple: "/logo-katikati-icon.png" },
 };
 
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#f4fbf3" },
+    { media: "(prefers-color-scheme: light)", color: "#faf9f5" },
     { media: "(prefers-color-scheme: dark)", color: "#131313" },
   ],
 };

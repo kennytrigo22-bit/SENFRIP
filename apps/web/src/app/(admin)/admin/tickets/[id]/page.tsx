@@ -184,7 +184,7 @@ export default function AdminTicketDetailPage() {
               className={`max-w-[85%] space-y-2 ${m.isAdminReply ? "border-transparent bg-brand-600" : "bg-surface-soft"}`}
             >
               <p className={`text-[11px] font-semibold ${m.isAdminReply ? "text-white/70" : "text-muted"}`}>
-                {m.isAdminReply ? "SENFRIP" : `${m.author.firstName ?? "Client"}`} ·{" "}
+                {m.isAdminReply ? "KatiKati" : `${m.author.firstName ?? "Client"}`} ·{" "}
                 {new Date(m.createdAt).toLocaleString("fr-FR")}
               </p>
               {m.text && <p className={`text-sm ${m.isAdminReply ? "text-white" : "text-ink"}`}>{m.text}</p>}

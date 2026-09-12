@@ -1,5 +1,5 @@
 {
-  "name": "@senfrip/web",
+  "name": "@katikati/web",
   "version": "0.1.0",
   "private": true,
   "scripts": {
@@ -9,7 +9,7 @@
     "lint": "next lint"
   },
   "dependencies": {
-    "@senfrip/shared": "workspace:*",
+    "@katikati/shared": "workspace:*",
     "class-variance-authority": "^0.7.0",
     "clsx": "^2.1.1",
     "framer-motion": "^13.1.0",

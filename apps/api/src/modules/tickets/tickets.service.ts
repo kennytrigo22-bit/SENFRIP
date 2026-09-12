@@ -166,7 +166,7 @@ export class TicketsService {
       await this.notifications.notifyUser(ticket.userId, {
         template: "ticket_reply",
         subject: `Réponse à votre ticket ${ticket.ticketNumber}`,
-        text: `SENFRIP a répondu à votre ticket ${ticket.ticketNumber}.`,
+        text: `KatiKati a répondu à votre ticket ${ticket.ticketNumber}.`,
       });
     } else {
       const admins = await this.prisma.user.findMany({ where: { isAdmin: true }, select: { id: true } });

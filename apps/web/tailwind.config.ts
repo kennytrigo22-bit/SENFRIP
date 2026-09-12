@@ -1,8 +1,9 @@
 import type { Config } from "tailwindcss";
 
-// Charte graphique SENFRIP v2 (dérivée de la maquette Stitch) — direction
-// "boutique moderne minimaliste" : Hanken Grotesk (unique police), fond
-// blanc-menthe/anthracite selon le thème, émeraude en couleur principale.
+// Charte graphique KatiKati — reprise du logo : vert forêt profond en couleur
+// principale (structure, CTA, icônes actives) et orange vif en accent
+// (badges, compteurs, mises en avant), sur un fond crème très clair.
+// Hanken Grotesk reste l'unique police.
 // Les tokens sémantiques (bg/surface/ink/...) sont des variables CSS définies
 // dans globals.css pour piloter le mode sombre/clair sans dupliquer les
 // classes dans chaque composant.
@@ -18,24 +19,27 @@ const config: Config = {
         ink: "rgb(var(--color-ink) / <alpha-value>)",
         muted: "rgb(var(--color-muted) / <alpha-value>)",
         border: "rgb(var(--color-border) / <alpha-value>)",
+        // Vert forêt du logo — structure et actions principales.
         brand: {
-          50: "#eef6ed",
-          100: "#d1f0e0",
-          200: "#a3e1c2",
-          300: "#6ecfa0",
-          400: "#3dbb85",
-          500: "#00a86b", // primary-container
-          600: "#006d43", // couleur principale (CTA, icônes actives)
-          700: "#005232",
-          800: "#00331d",
-          900: "#002111",
+          50: "#eaf3ee",
+          100: "#cde4d7",
+          200: "#9cc8b1",
+          300: "#63a785",
+          400: "#33845f",
+          500: "#1a5c40",
+          600: "#14432f", // couleur principale (CTA, icônes actives) — vert du logo
+          700: "#0f3324",
+          800: "#0a2418",
+          900: "#06170f",
         },
+        // Orange du logo — badges, compteurs, mises en avant. Les états
+        // d'erreur gardent leur propre rouge (`danger`), jamais l'accent.
         accent: {
-          50: "#fff2f1",
-          100: "#ffdad6", // error-container
-          400: "#ff6a5f",
-          500: "#f04438", // status-error — badges/compteurs
-          600: "#ba1a1a",
+          50: "#fff4ea",
+          100: "#ffe3c7",
+          400: "#ff9a3d",
+          500: "#f97316", // orange principal du logo
+          600: "#e25c05",
         },
         // Conservé pour compat (badges/anciens usages) — alias sur les tokens
         // sémantiques ci-dessus plutôt qu'une palette figée.
@@ -64,7 +68,8 @@ const config: Config = {
       },
       boxShadow: {
         soft: "0 2px 4px rgb(0 0 0 / 0.05)",
-        pop: "0 12px 32px -8px rgb(0 168 107 / 0.35)",
+        // Halo orange au survol des cartes — l'énergie de la marque.
+        pop: "0 12px 32px -8px rgb(249 115 22 / 0.3)",
       },
       keyframes: {
         float: {
