@@ -26,8 +26,16 @@ function Logo({ className }: { className?: string }) {
       transition={{ duration: 0.2 }}
       className={`inline-flex items-center gap-2 ${className ?? ""}`}
     >
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src="/logo-katikati-icon.png" alt="" className="h-7 w-7 flex-shrink-0 object-contain" />
+      {/* Le fichier d'icône a un fond blanc opaque (pas de transparence) : on
+          l'assume en tuile blanche arrondie, comme la déclinaison "app icon"
+          de la planche de logo. Invisible sur l'en-tête clair, lisible en
+          mode sombre au lieu d'un rectangle blanc brut.
+          eslint-disable-next-line @next/next/no-img-element */}
+      <img
+        src="/logo-katikati-icon.png"
+        alt=""
+        className="h-7 w-7 flex-shrink-0 rounded-md bg-white object-contain"
+      />
       <BrandWordmark className="font-extrabold" />
     </motion.span>
   );

@@ -47,7 +47,7 @@ export function AuthShell({
               <img
                 src="/logo-katikati-icon.png"
                 alt={BRAND_NAME}
-                className="h-16 w-16 rounded-xl object-contain shadow-soft"
+                className="h-16 w-16 rounded-xl bg-white object-contain shadow-soft"
               />
             </Link>
             <h1 className="mt-4 font-heading text-2xl font-extrabold text-ink">{title}</h1>
