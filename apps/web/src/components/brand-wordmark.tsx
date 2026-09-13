@@ -15,7 +15,10 @@ export function BrandWordmark({
   return (
     <span className={cn("font-heading tracking-tight", className)}>
       <span className={onDark ? "text-white" : "text-brand-600 dark:text-white"}>Kati</span>
-      <span className="text-accent-500">Kati</span>
+      {/* Sur fond clair l'orange vif tombe à 2,8:1, sous le seuil WCAG des
+          grands textes (3:1) — d'où la nuance 600 ici, et la 500 plus
+          lumineuse sur fond sombre où elle atteint 6:1. */}
+      <span className={onDark ? "text-accent-500" : "text-accent-600 dark:text-accent-500"}>Kati</span>
     </span>
   );
 }

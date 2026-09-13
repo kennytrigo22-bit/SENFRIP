@@ -34,12 +34,19 @@ const config: Config = {
         },
         // Orange du logo — badges, compteurs, mises en avant. Les états
         // d'erreur gardent leur propre rouge (`danger`), jamais l'accent.
+        //
+        // Contraste : l'orange vif (500) est une couleur d'APLAT. En TEXTE sur
+        // fond clair il plafonne à 2,8:1, sous le seuil WCAG AA — utiliser
+        // alors `accent-700` (5,2:1 sur blanc). Sur un aplat orange, le texte
+        // doit être vert foncé (`brand-900`, 6:1) plutôt que blanc (2,8:1) —
+        // ce qui rejoue au passage la bichromie du logo.
         accent: {
           50: "#fff4ea",
           100: "#ffe3c7",
-          400: "#ff9a3d",
-          500: "#f97316", // orange principal du logo
-          600: "#e25c05",
+          400: "#ff9a3d", // texte orange sur fond sombre (8:1)
+          500: "#f97316", // orange principal du logo — aplats uniquement
+          600: "#e25c05", // aplats au survol / gros titres sur fond clair
+          700: "#b84a00", // texte orange sur fond clair (accessible)
         },
         // Conservé pour compat (badges/anciens usages) — alias sur les tokens
         // sémantiques ci-dessus plutôt qu'une palette figée.

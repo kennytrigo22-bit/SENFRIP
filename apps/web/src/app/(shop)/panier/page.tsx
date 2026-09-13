@@ -180,7 +180,7 @@ export default function CartPage() {
                           {item.article.grade.label}
                         </p>
                         <div className="mt-2 flex items-center justify-between">
-                          <p className="flex items-baseline gap-1.5 font-heading font-bold text-accent-600 dark:text-accent-400">
+                          <p className="flex items-baseline gap-1.5 font-heading font-bold text-accent-700 dark:text-accent-400">
                             {((negotiatedPrices[item.article.id] ?? item.article.price) * item.quantity).toLocaleString(
                               "fr-FR",
                             )}{" "}

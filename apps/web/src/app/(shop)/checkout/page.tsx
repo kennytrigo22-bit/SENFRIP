@@ -251,7 +251,7 @@ export default function CheckoutPage() {
         <span className="font-semibold text-ink">
           {receptionMode === "POINT_RELAIS" ? "Total (paiement au retrait)" : "Total (paiement à la livraison)"}
         </span>
-        <span className="font-heading font-extrabold text-accent-600 dark:text-accent-400">{grandTotal.toLocaleString("fr-FR")} FCFA</span>
+        <span className="font-heading font-extrabold text-accent-700 dark:text-accent-400">{grandTotal.toLocaleString("fr-FR")} FCFA</span>
       </div>
     </div>
   );

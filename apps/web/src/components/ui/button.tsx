@@ -14,7 +14,7 @@ const buttonVariants = cva(
         // Vert = action principale et structure ; orange = action "énergie"
         // (mise en avant, promotion, incitation), conformément au logo.
         primary: "bg-brand-600 text-white hover:bg-brand-700 active:bg-brand-800",
-        accent: "bg-accent-500 text-white hover:bg-accent-600 active:bg-accent-600",
+        accent: "bg-accent-500 text-brand-900 hover:bg-accent-600 active:bg-accent-600",
         dark: "bg-ink text-bg hover:opacity-90",
         outline: "border-2 border-ink bg-transparent text-ink hover:bg-surface-soft",
         "outline-accent":

@@ -45,13 +45,13 @@ export function ProductCard({ article }: { article: ProductCardArticle }) {
               <FavoriteButton articleId={article.id} variant="floating" size="sm" />
             </div>
             {isBoosted && (
-              <span className="absolute left-2 top-2 rounded-full bg-accent-500 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-white">
+              <span className="absolute left-2 top-2 rounded-full bg-accent-500 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-brand-900">
                 Sponsorisé
               </span>
             )}
           </div>
           <div className="flex flex-col gap-1 p-2">
-            <span className="font-heading text-base font-bold text-accent-600 dark:text-accent-400">
+            <span className="font-heading text-base font-bold text-accent-700 dark:text-accent-400">
               {article.price.toLocaleString("fr-FR")} FCFA
             </span>
             <p className="truncate text-sm text-muted">{article.title}</p>
