@@ -12,6 +12,9 @@ import { ContactSellerButton } from "@/components/contact-seller-button";
 import { ArticlePrice } from "@/components/article-price";
 import { ReportButton } from "@/components/report-button";
 
+// Doit rester alignee avec CATALOG_TTL_SECONDS cote API.
+const PRODUCT_REVALIDATE_SECONDS = 300;
+
 interface ArticleDetail {
   id: string;
   title: string;
@@ -42,9 +45,11 @@ interface SellerReview {
   buyer: { firstName: string | null; lastName: string | null };
 }
 
+// La fiche ne depend pas du visiteur (le prix negocie est charge a part, par
+// un appel authentifie) : elle se mutualise sur 5 min comme le catalogue.
 async function getArticle(id: string) {
   const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/articles/${id}`, {
-    cache: "no-store",
+    next: { revalidate: PRODUCT_REVALIDATE_SECONDS },
   });
   if (res.status === 404) return null;
   if (!res.ok) throw new Error("Erreur lors du chargement de l'article.");
@@ -53,7 +58,7 @@ async function getArticle(id: string) {
 
 async function getSellerReviews(sellerId: string) {
   const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/reviews/seller/${sellerId}`, {
-    cache: "no-store",
+    next: { revalidate: PRODUCT_REVALIDATE_SECONDS },
   });
   if (!res.ok) return [];
   return (await res.json()) as SellerReview[];

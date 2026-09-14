@@ -305,7 +305,7 @@ async function seedSystemParameters() {
     },
     {
       key: SystemParameterKey.BOOST_PAYMENT_WAVE_NUMBER,
-      value: "+221 XX XXX XX XX (à configurer)",
+      value: "+221 78 599 79 34",
       type: SystemParameterType.STRING,
       description: "Numéro Wave affiché au vendeur pour le dépôt manuel d'une mise en avant payante",
     },

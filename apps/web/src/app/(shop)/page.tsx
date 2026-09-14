@@ -1,10 +1,16 @@
 import Link from "next/link";
+import { cookies } from "next/headers";
 import { SearchX, Shirt, Footprints, Smile, Watch } from "lucide-react";
 import { type ProductCardArticle } from "@/components/product-card";
 import { ProductGrid } from "@/components/product-grid";
 import { CatalogFilters } from "@/components/catalog-filters";
 import { EmptyState } from "@/components/empty-state";
 import { HeroCarousel } from "@/components/hero-carousel";
+import { ACCESS_COOKIE } from "@/lib/auth-cookies";
+
+// Fraicheur acceptee sur le catalogue, arretee avec le proprietaire du
+// produit : 5 min. Doit rester alignee avec CATALOG_TTL_SECONDS cote API.
+const CATALOG_REVALIDATE_SECONDS = 300;
 
 interface CatalogResponse {
   items: ProductCardArticle[];
@@ -35,20 +41,38 @@ function shortCategoryLabel(name: string) {
   return SHORT_CATEGORY_LABELS[name] ?? name;
 }
 
-async function getCatalog(searchParams: Record<string, string | undefined>) {
+// Le jeton est transmis a l'API quand le visiteur est connecte : sans lui,
+// findCatalog ne recoit aucun viewerId et les annonces des vendeurs bloques
+// (dans un sens comme dans l'autre) resteraient visibles dans le catalogue.
+//
+// C'est aussi ce qui dicte la strategie de cache : une reponse anonyme est la
+// meme pour tout le monde et se mutualise sur 5 min ; une reponse connectee
+// est filtree pour ce visiteur-la et ne doit jamais etre mise en cache
+// partage, sinon le blocage fuiterait d'un compte a l'autre.
+async function getCatalog(
+  searchParams: Record<string, string | undefined>,
+  accessToken?: string,
+) {
   const params = new URLSearchParams();
   for (const [key, value] of Object.entries(searchParams)) {
     if (value) params.set(key, value);
   }
   const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/articles?${params.toString()}`, {
-    cache: "no-store",
+    headers: accessToken ? { Authorization: `Bearer ${accessToken}` } : {},
+    ...(accessToken
+      ? { cache: "no-store" as const }
+      : { next: { revalidate: CATALOG_REVALIDATE_SECONDS } }),
   });
   if (!res.ok) return null;
   return (await res.json()) as CatalogResponse;
 }
 
+// Donnees de reference administrees : identiques pour tous les visiteurs,
+// connectes ou non, donc mutualisables sans reserve.
 async function getRootCategories() {
-  const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/categories`, { cache: "no-store" });
+  const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/categories`, {
+    next: { revalidate: CATALOG_REVALIDATE_SECONDS },
+  });
   if (!res.ok) return [];
   const all = (await res.json()) as Category[];
   return all.filter((c) => !c.parentId);
@@ -60,7 +84,11 @@ export default async function CatalogPage({
   searchParams: Promise<Record<string, string | undefined>>;
 }) {
   const params = await searchParams;
-  const [catalog, rootCategories] = await Promise.all([getCatalog(params), getRootCategories()]);
+  const accessToken = (await cookies()).get(ACCESS_COOKIE)?.value;
+  const [catalog, rootCategories] = await Promise.all([
+    getCatalog(params, accessToken),
+    getRootCategories(),
+  ]);
   const page = catalog?.page ?? 1;
   const totalPages = catalog?.totalPages ?? 1;
   const hasActiveQuery = Object.keys(params).length > 0;

@@ -80,6 +80,21 @@ async function forward(req: NextRequest, path: string[], accessToken: string) {
   });
 }
 
+// Tout ce qui transite par ce proxy a ete recupere avec le jeton d'un
+// utilisateur precis. Sans directive explicite, un navigateur peut appliquer
+// une mise en cache heuristique et resservir la reponse d'un compte apres un
+// changement de session : on impose donc "no-store" par defaut.
+//
+// Quand l'API autorise explicitement un cache (donnees de reference,
+// catalogue), on relaie sa directive mais en retrogradant systematiquement
+// "public" en "private" : la reponse a beau etre cacheable, elle a ete
+// obtenue sous une identite et ne doit jamais atterrir dans un cache partage.
+function relayedCacheControl(apiRes: Response): string {
+  const directive = apiRes.headers.get("cache-control");
+  if (!directive) return "private, no-store";
+  return directive.replace(/public/g, "private");
+}
+
 async function handle(req: NextRequest, { params }: { params: Promise<{ path: string[] }> }) {
   const { path } = await params;
   // Le chemin relayé est concaténé tel quel derrière `${API_URL}/api/` :
@@ -133,7 +148,10 @@ async function handle(req: NextRequest, { params }: { params: Promise<{ path: st
   // le JSON que pour les réponses qui le sont réellement.
   if (!responseContentType.includes("application/json")) {
     const buffer = await apiRes.arrayBuffer();
-    const headers: Record<string, string> = { "Content-Type": responseContentType || "application/octet-stream" };
+    const headers: Record<string, string> = {
+      "Content-Type": responseContentType || "application/octet-stream",
+      "Cache-Control": relayedCacheControl(apiRes),
+    };
     const disposition = apiRes.headers.get("content-disposition");
     if (disposition) headers["Content-Disposition"] = disposition;
     return new NextResponse(buffer, { status: apiRes.status, headers });
@@ -142,7 +160,7 @@ async function handle(req: NextRequest, { params }: { params: Promise<{ path: st
   const data = await apiRes.text();
   return new NextResponse(data, {
     status: apiRes.status,
-    headers: { "Content-Type": "application/json" },
+    headers: { "Content-Type": "application/json", "Cache-Control": relayedCacheControl(apiRes) },
   });
 }
 
