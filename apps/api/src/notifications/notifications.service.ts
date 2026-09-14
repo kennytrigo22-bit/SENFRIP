@@ -95,21 +95,41 @@ export class NotificationsService {
     if (!user) return;
 
     const personalized = this.personalize(payload, user.firstName);
+    const results: boolean[] = [];
 
     if (user.phone && user.phoneVerifiedAt) {
-      await this.dispatch(userId, NotificationChannel.SMS, personalized, () =>
-        this.smsProvider.send(user.phone!, personalized.text),
+      results.push(
+        await this.dispatch(userId, NotificationChannel.SMS, personalized, () =>
+          this.smsProvider.send(user.phone!, personalized.text),
+        ),
       );
     }
     if (user.email && user.emailVerifiedAt) {
-      await this.dispatch(userId, NotificationChannel.EMAIL, personalized, () =>
-        this.emailProvider.send({
-          to: user.email!,
-          subject: personalized.subject,
-          html: `<p>${personalized.text}</p>`,
-          text: personalized.text,
-        }),
+      results.push(
+        await this.dispatch(userId, NotificationChannel.EMAIL, personalized, () =>
+          this.emailProvider.send({
+            to: user.email!,
+            subject: personalized.subject,
+            html: `<p>${personalized.text}</p>`,
+            text: personalized.text,
+          }),
+        ),
       );
+    }
+
+    // Signale l'échec à l'appelant UNIQUEMENT si aucun canal n'a abouti.
+    // C'est ce qui permet à la file de rejouer le job : sans cette remontée,
+    // `dispatch` absorbait tout et les tentatives BullMQ ne se déclenchaient
+    // jamais pour une panne d'envoi (seulement pour une base injoignable).
+    //
+    // La condition « aucun canal » est délibérée : si le SMS est passé mais
+    // pas l'email, l'utilisateur a reçu le message — rejouer lui enverrait un
+    // doublon sur le canal qui avait fonctionné. On préfère un email manquant
+    // à deux SMS identiques.
+    //
+    // Aucun canal vérifié = rien à envoyer, donc rien à rejouer.
+    if (results.length > 0 && results.every((ok) => !ok)) {
+      throw new Error(`Aucun canal n'a abouti pour ${userId}`);
     }
   }
 
@@ -159,12 +179,14 @@ export class NotificationsService {
     return { marked: true };
   }
 
+  // Renvoie `true` si l'envoi a abouti — la trace en base reste faite dans
+  // tous les cas (§ traçabilité), c'est le retour qui pilote le rejeu.
   private async dispatch(
     userId: string,
     channel: NotificationChannel,
     payload: NotifyPayload,
     send: () => Promise<void>,
-  ) {
+  ): Promise<boolean> {
     const notification = await this.prisma.notification.create({
       data: {
         userId,
@@ -181,12 +203,14 @@ export class NotificationsService {
         where: { id: notification.id },
         data: { status: NotificationStatus.SENT, sentAt: new Date() },
       });
+      return true;
     } catch (error) {
       this.logger.warn(`Échec d'envoi (${channel}) pour ${userId} : ${(error as Error).message}`);
       await this.prisma.notification.update({
         where: { id: notification.id },
         data: { status: NotificationStatus.FAILED, errorMessage: (error as Error).message },
       });
+      return false;
     }
   }
 }
