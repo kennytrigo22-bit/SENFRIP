@@ -470,7 +470,7 @@ export class AuthService {
       };
     }
     const tokens = await this.issueTokenPair(user.id, user.isAdmin, user.adminRole);
-    await this.notifications.notifyUser(user.id, {
+    await this.notifications.enqueue(user.id, {
       template: "account_verified",
       subject: "Bienvenue sur KatiKati !",
       text: "Votre compte est vérifié. Vous pouvez désormais acheter et vendre en toute confiance sur KatiKati.",

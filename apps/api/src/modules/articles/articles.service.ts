@@ -491,14 +491,15 @@ export class ArticlesService {
       status === ArticleStatus.EN_ATTENTE_MODERATION
         ? `Nouvel article en attente de modération : "${title}".`
         : `Nouvel article publié (modération désactivée) : "${title}".`;
-    await Promise.all(
-      admins.map((admin) =>
-        this.notifications.notifyUser(admin.id, {
+    await this.notifications.enqueueMany(
+      admins.map((admin) => ({
+        userId: admin.id,
+        payload: {
           template: "article_submitted",
           subject: "Nouvel article publié — KatiKati",
           text,
-        }),
-      ),
+        },
+      })),
     );
   }
 

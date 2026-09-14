@@ -65,7 +65,7 @@ export class VendorSanctionsService {
         }),
       ]);
 
-      await this.notifications.notifyUser(vendorProfile.userId, {
+      await this.notifications.enqueue(vendorProfile.userId, {
         template: "vendor_suspended",
         subject: "Compte vendeur suspendu — KatiKati",
         text: `Suite à un ${incidentNumber}e incident (non-dépôt ou non-récupération d'article en litige), votre compte vendeur est suspendu ${suspensionDays} jours (jusqu'au ${suspendedUntil.toLocaleDateString("fr-FR")}).`,
@@ -77,7 +77,7 @@ export class VendorSanctionsService {
     await this.prisma.vendorSanction.create({
       data: { vendorProfileId, incidentNumber, action: VendorSanctionAction.AVERTISSEMENT },
     });
-    await this.notifications.notifyUser(vendorProfile.userId, {
+    await this.notifications.enqueue(vendorProfile.userId, {
       template: "vendor_warning",
       subject: "Avertissement — KatiKati",
       text: "Un incident a été enregistré sur votre profil vendeur (non-dépôt ou non-récupération d'un article en litige). Vous ne percevrez aucun gain pour cet article.",
@@ -143,7 +143,7 @@ export class VendorSanctionsService {
       }),
     ]);
 
-    await this.notifications.notifyUser(vendorProfile.userId, {
+    await this.notifications.enqueue(vendorProfile.userId, {
       template: "vendor_banned",
       subject: "Compte vendeur banni — KatiKati",
       text: `Votre compte vendeur a été banni définitivement après revue de votre dossier (${incidentNumber} incidents). Motif : ${note}`,
@@ -182,7 +182,7 @@ export class VendorSanctionsService {
       this.prisma.vendorProfile.update({ where: { id: vendorProfileId }, data: { suspendedUntil: null } }),
     ]);
 
-    await this.notifications.notifyUser(vendorProfile.userId, {
+    await this.notifications.enqueue(vendorProfile.userId, {
       template: "vendor_suspension_lifted",
       subject: "Suspension levée — KatiKati",
       text: `Votre compte vendeur n'est plus suspendu, vous pouvez de nouveau publier et vendre. Motif : ${note}`,

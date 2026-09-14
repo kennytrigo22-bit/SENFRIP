@@ -69,7 +69,7 @@ export class TicketsService {
     const admins = await this.prisma.user.findMany({ where: { isAdmin: true }, select: { id: true } });
     await Promise.all(
       admins.map((admin) =>
-        this.notifications.notifyUser(admin.id, {
+        this.notifications.enqueue(admin.id, {
           template: "ticket_created",
           subject: `Nouveau ticket support ${ticket.ticketNumber}`,
           text: `Nouveau ticket ${ticket.ticketNumber} : "${ticket.subject}".`,
@@ -163,7 +163,7 @@ export class TicketsService {
     await this.prisma.supportTicket.update({ where: { id: ticketId }, data: { status: nextStatus } });
 
     if (isAdmin) {
-      await this.notifications.notifyUser(ticket.userId, {
+      await this.notifications.enqueue(ticket.userId, {
         template: "ticket_reply",
         subject: `Réponse à votre ticket ${ticket.ticketNumber}`,
         text: `KatiKati a répondu à votre ticket ${ticket.ticketNumber}.`,
@@ -172,7 +172,7 @@ export class TicketsService {
       const admins = await this.prisma.user.findMany({ where: { isAdmin: true }, select: { id: true } });
       await Promise.all(
         admins.map((admin) =>
-          this.notifications.notifyUser(admin.id, {
+          this.notifications.enqueue(admin.id, {
             template: "ticket_reply",
             subject: `Nouvelle réponse sur le ticket ${ticket.ticketNumber}`,
             text: `Nouvelle réponse de l'utilisateur sur le ticket ${ticket.ticketNumber}.`,
@@ -189,7 +189,7 @@ export class TicketsService {
     if (!ticket) throw new NotFoundException("Ticket introuvable.");
     const updated = await this.prisma.supportTicket.update({ where: { id }, data: { status: dto.status } });
 
-    await this.notifications.notifyUser(ticket.userId, {
+    await this.notifications.enqueue(ticket.userId, {
       template: "ticket_status_changed",
       subject: `Ticket ${ticket.ticketNumber} — statut mis à jour`,
       text: `Votre ticket ${ticket.ticketNumber} est maintenant : ${dto.status}.`,

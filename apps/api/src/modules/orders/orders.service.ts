@@ -585,7 +585,7 @@ export class OrdersService {
       data: { subOrderId: subOrder.id, status: SubOrderStatus.DEPOSE_AU_POINT_RELAIS, actorUserId: userId },
     });
 
-    await this.notifications.notifyUser(subOrder.sellerId, {
+    await this.notifications.enqueue(subOrder.sellerId, {
       template: "sub_order_deposited",
       subject: "Dépôt confirmé — KatiKati",
       text: "Votre article a bien été déposé et réceptionné au point relais.",
@@ -643,12 +643,12 @@ export class OrdersService {
         }
       });
 
-      await this.notifications.notifyUser(subOrder.order.buyerId, {
+      await this.notifications.enqueue(subOrder.order.buyerId, {
         template: "sub_order_deposit_expired",
         subject: "Article non déposé — KatiKati",
         text: "Un vendeur n'a pas déposé son article à temps. Cette partie de votre commande est annulée, aucun paiement n'est dû.",
       });
-      await this.notifications.notifyUser(subOrder.sellerId, {
+      await this.notifications.enqueue(subOrder.sellerId, {
         template: "sub_order_deposit_expired_seller",
         subject: "Délai de dépôt expiré — KatiKati",
         text: "Vous n'avez pas déposé votre article dans le délai imparti. La vente est annulée et un incident a été enregistré sur votre profil.",
@@ -683,7 +683,7 @@ export class OrdersService {
     await this.prisma.orderStatusHistory.create({
       data: { orderId, status: OrderStatus.EN_COURS_CONSOLIDATION },
     });
-    await this.notifications.notifyUser(order.buyerId, {
+    await this.notifications.enqueue(order.buyerId, {
       template: "order_consolidating",
       subject: "Votre commande est en préparation — KatiKati",
       text: "Tous vos articles ont été déposés. Votre commande est en cours de préparation pour la livraison.",
@@ -743,7 +743,7 @@ export class OrdersService {
       pickupText = `Votre commande est prête à être retirée au point relais ${pointRelais?.name ?? ""} (${pointRelais?.address ?? ""}, ${pointRelais?.city ?? ""}).${links ? ` ${links}` : ""}`;
     }
 
-    await this.notifications.notifyUser(order.buyerId, {
+    await this.notifications.enqueue(order.buyerId, {
       template: "order_ready_for_delivery",
       subject: "Votre commande est prête — KatiKati",
       text: pickupText,
@@ -863,13 +863,13 @@ export class OrdersService {
     });
 
     const isPickup = order.receptionMode === ReceptionMode.POINT_RELAIS;
-    await this.notifications.notifyUser(order.buyerId, {
+    await this.notifications.enqueue(order.buyerId, {
       template: "order_delivered",
       subject: isPickup ? "Commande récupérée — KatiKati" : "Commande livrée — KatiKati",
       text: `${isPickup ? "Votre commande a été retirée au point relais." : "Votre commande a été remise."} Vous avez ${signalementDelayHours}h pour signaler un problème, sans quoi elle sera considérée conforme.`,
     });
     for (const subOrder of order.subOrders) {
-      await this.notifications.notifyUser(subOrder.sellerId, {
+      await this.notifications.enqueue(subOrder.sellerId, {
         template: "sub_order_delivered",
         subject: isPickup ? "Vente récupérée par l'acheteur — KatiKati" : "Vente livrée — KatiKati",
         text: `Votre article a été ${isPickup ? "récupéré par l'acheteur au point relais" : "livré à l'acheteur"}. Le règlement sera déclenché après validation.`,
@@ -920,7 +920,7 @@ export class OrdersService {
     });
 
     const isPickupRefusal = order.receptionMode === ReceptionMode.POINT_RELAIS;
-    await this.notifications.notifyUser(order.buyerId, {
+    await this.notifications.enqueue(order.buyerId, {
       template: "order_refused",
       subject: isPickupRefusal ? "Non-récupération constatée — KatiKati" : "Livraison refusée — KatiKati",
       text: isPickupRefusal
@@ -928,7 +928,7 @@ export class OrdersService {
         : "Vous avez refusé la livraison de votre commande. Aucun paiement n'est dû.",
     });
     for (const subOrder of order.subOrders) {
-      await this.notifications.notifyUser(subOrder.sellerId, {
+      await this.notifications.enqueue(subOrder.sellerId, {
         template: "sub_order_refused",
         subject: isPickupRefusal ? "Article non récupéré par l'acheteur — KatiKati" : "Livraison refusée par l'acheteur — KatiKati",
         text: isPickupRefusal
@@ -1015,7 +1015,7 @@ export class OrdersService {
       },
     });
 
-    await this.notifications.notifyUser(subOrder.sellerId, {
+    await this.notifications.enqueue(subOrder.sellerId, {
       template: "sub_order_validated",
       subject: "Vente validée — KatiKati",
       text: "L'acheteur a confirmé la conformité de l'article (ou le délai de signalement a expiré). Votre règlement va être programmé.",
@@ -1044,7 +1044,7 @@ export class OrdersService {
     await this.prisma.orderStatusHistory.create({
       data: { orderId, status: OrderStatus.CONFORME_VALIDEE },
     });
-    await this.notifications.notifyUser(order.buyerId, {
+    await this.notifications.enqueue(order.buyerId, {
       template: "order_completed",
       subject: "Commande terminée — KatiKati",
       text: "Votre commande est terminée. Merci d'avoir utilisé KatiKati !",
@@ -1079,7 +1079,7 @@ export class OrdersService {
     });
     if (!order) return;
 
-    await this.notifications.notifyUser(buyerId, {
+    await this.notifications.enqueue(buyerId, {
       template: "order_confirmed",
       subject: "Commande confirmée — KatiKati",
       text: `Votre commande de ${order.totalAmount.toLocaleString("fr-FR")} FCFA est confirmée. Vous serez notifié à chaque étape.`,
@@ -1088,7 +1088,7 @@ export class OrdersService {
     for (const subOrder of order.subOrders) {
       const titles = subOrder.items.map((i) => i.article.title).join(", ");
       const deadline = subOrder.depositDeadlineAt.toLocaleString("fr-FR");
-      await this.notifications.notifyUser(subOrder.sellerId, {
+      await this.notifications.enqueue(subOrder.sellerId, {
         template: "sub_order_to_deposit",
         subject: "Vous avez une vente — KatiKati",
         text: `Vous avez vendu : ${titles}. Déposez l'article au point relais ${subOrder.depositPointRelais.name} avant le ${deadline}.`,

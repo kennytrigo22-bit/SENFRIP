@@ -119,12 +119,12 @@ export class DisputesService {
       return created;
     });
 
-    await this.notifications.notifyUser(subOrderItem.subOrder.sellerId, {
+    await this.notifications.enqueue(subOrderItem.subOrder.sellerId, {
       template: "dispute_filed",
       subject: "Litige signalé — KatiKati",
       text: "Un acheteur a signalé un problème sur un article vendu. Le règlement est suspendu en attendant l'examen par KatiKati.",
     });
-    await this.notifications.notifyUser(buyerId, {
+    await this.notifications.enqueue(buyerId, {
       template: "dispute_confirmation",
       subject: "Signalement enregistré — KatiKati",
       text: "Votre signalement a bien été enregistré. Notre équipe va l'examiner rapidement.",
@@ -220,12 +220,12 @@ export class DisputesService {
     // circuit de règlement normal (§7.7 étape 2).
     await this.ordersService.markSubOrderValidated(dispute.subOrderId, null);
 
-    await this.notifications.notifyUser(dispute.buyerId, {
+    await this.notifications.enqueue(dispute.buyerId, {
       template: "dispute_rejected",
       subject: "Signalement rejeté — KatiKati",
       text: `Votre signalement a été examiné et jugé non fondé. Motif : ${decisionNote}`,
     });
-    await this.notifications.notifyUser(dispute.subOrder.sellerId, {
+    await this.notifications.enqueue(dispute.subOrder.sellerId, {
       template: "dispute_rejected_seller",
       subject: "Litige rejeté — KatiKati",
       text: "Le signalement de l'acheteur a été jugé non fondé. Votre règlement va être programmé normalement.",
@@ -259,12 +259,12 @@ export class DisputesService {
     });
     const pointRelaisName = updated.subOrder.depositPointRelais.name;
 
-    await this.notifications.notifyUser(dispute.subOrder.sellerId, {
+    await this.notifications.enqueue(dispute.subOrder.sellerId, {
       template: "dispute_upheld_seller",
       subject: "Litige fondé — KatiKati",
       text: `Le signalement de l'acheteur a été jugé fondé. L'acheteur va déposer l'article au point relais ${pointRelaisName} ; vous serez notifié dès qu'il sera disponible pour retrait.`,
     });
-    await this.notifications.notifyUser(dispute.buyerId, {
+    await this.notifications.enqueue(dispute.buyerId, {
       template: "dispute_upheld_buyer",
       subject: "Litige fondé — KatiKati",
       text: `Votre signalement a été jugé fondé. Déposez l'article au point relais ${pointRelaisName} avant le ${recoveryDeadlineAt.toLocaleString("fr-FR")}, puis confirmez le dépôt dans l'app. Vous pouvez dès maintenant renseigner votre moyen de remboursement (Wave ou Orange Money) — vous serez remboursé sous 24h une fois le dépôt confirmé.`,
@@ -304,12 +304,12 @@ export class DisputesService {
       },
     });
 
-    await this.notifications.notifyUser(dispute.buyerId, {
+    await this.notifications.enqueue(dispute.buyerId, {
       template: "dispute_return_deposited_buyer",
       subject: "Retour confirmé — KatiKati",
       text: `Votre retour a bien été déposé. Notre équipe vérifie et procède au remboursement sous ${refundDelayHours}h.`,
     });
-    await this.notifications.notifyUser(dispute.subOrder.sellerId, {
+    await this.notifications.enqueue(dispute.subOrder.sellerId, {
       template: "dispute_return_deposited_seller",
       subject: "Article de retour disponible — KatiKati",
       text: `L'article litigieux est de retour au point relais ${dispute.subOrder.depositPointRelais.name} — vous pouvez venir le récupérer quand vous le souhaitez.`,
@@ -338,12 +338,12 @@ export class DisputesService {
       });
       await this.ordersService.markSubOrderValidated(dispute.subOrderId, null);
 
-      await this.notifications.notifyUser(dispute.buyerId, {
+      await this.notifications.enqueue(dispute.buyerId, {
         template: "dispute_return_deadline_expired",
         subject: "Signalement classé sans suite — KatiKati",
         text: `Vous n'avez pas déposé le retour dans le délai imparti. ${decisionNote}`,
       });
-      await this.notifications.notifyUser(dispute.subOrder.sellerId, {
+      await this.notifications.enqueue(dispute.subOrder.sellerId, {
         template: "dispute_return_deadline_expired_seller",
         subject: "Litige classé sans suite — KatiKati",
         text: "L'acheteur n'a pas déposé le retour dans le délai imparti. Votre règlement va être programmé normalement.",
@@ -413,7 +413,7 @@ export class DisputesService {
       return updatedDispute;
     });
 
-    await this.notifications.notifyUser(dispute.buyerId, {
+    await this.notifications.enqueue(dispute.buyerId, {
       template: "dispute_refunded",
       subject: "Remboursement effectué — KatiKati",
       text: `Vous avez été remboursé de ${subOrderItem.price.toLocaleString("fr-FR")} FCFA via ${dispute.refundMethod === PayoutMethod.WAVE ? "Wave" : "Orange Money"}.`,

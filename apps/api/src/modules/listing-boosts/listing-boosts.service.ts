@@ -79,14 +79,15 @@ export class ListingBoostsService {
   // en V1).
   private async notifyAdminsOfBoostRequest(articleTitle: string, amount: number, payerPhone: string) {
     const admins = await this.prisma.user.findMany({ where: { isAdmin: true }, select: { id: true } });
-    await Promise.all(
-      admins.map((admin) =>
-        this.notifications.notifyUser(admin.id, {
+    await this.notifications.enqueueMany(
+      admins.map((admin) => ({
+        userId: admin.id,
+        payload: {
           template: "boost_payment_submitted",
           subject: "Nouvelle demande de mise en avant — KatiKati",
           text: `Un vendeur déclare avoir déposé ${amount.toLocaleString("fr-FR")} FCFA pour booster "${articleTitle}" depuis le numéro ${payerPhone}. Vérifiez la réception du paiement puis validez depuis le back-office.`,
-        }),
-      ),
+        },
+      })),
     );
   }
 

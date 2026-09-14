@@ -76,7 +76,7 @@ export class VendorSettlementsService {
       });
     }
 
-    await this.notifications.notifyUser(subOrder.sellerId, {
+    await this.notifications.enqueue(subOrder.sellerId, {
       template: "settlement_scheduled",
       subject: "Règlement programmé — KatiKati",
       text: `Votre règlement sera versé entre le ${scheduledWindowStart.toLocaleString("fr-FR")} et le ${scheduledWindowEnd.toLocaleString("fr-FR")}.`,
@@ -155,7 +155,7 @@ export class VendorSettlementsService {
       });
     });
 
-    await this.notifications.notifyUser(settlement.sellerId, {
+    await this.notifications.enqueue(settlement.sellerId, {
       template: "settlement_paid",
       subject: "Règlement effectué — KatiKati",
       text: `Vous avez reçu ${settlement.amount.toLocaleString("fr-FR")} FCFA via ${method === PayoutMethod.WAVE ? "Wave" : "Orange Money"}.`,

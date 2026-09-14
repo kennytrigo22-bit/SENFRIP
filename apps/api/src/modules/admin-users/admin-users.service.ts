@@ -158,7 +158,7 @@ export class AdminUsersService {
 
     const statusLabel =
       dto.status === "BANNED" ? "banni" : dto.status === "SUSPENDED" ? "suspendu" : "réactivé";
-    await this.notifications.notifyUser(id, {
+    await this.notifications.enqueue(id, {
       template: "account_status_changed",
       subject: "Statut de votre compte KatiKati",
       text: dto.reason
@@ -203,14 +203,18 @@ export class AdminUsersService {
       userIds = users.map((u) => u.id);
     }
 
-    await Promise.all(
-      userIds.map((userId) =>
-        this.notifications.notifyUser(userId, {
+    // Diffusion potentiellement massive (tous les acheteurs ou tous les
+    // vendeurs) : elle part en file, sinon l'admin attendrait l'envoi de
+    // chaque SMS un par un dans sa propre requête HTTP.
+    await this.notifications.enqueueMany(
+      userIds.map((userId) => ({
+        userId,
+        payload: {
           template: "admin_broadcast",
           subject: dto.subject,
           text: dto.text,
-        }),
-      ),
+        },
+      })),
     );
 
     return { sent: userIds.length };
