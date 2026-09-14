@@ -110,14 +110,17 @@ export class SavedSearchesService {
     const haystack = `${article.title} ${article.description} ${article.brand ?? ""}`.toLowerCase();
     const matching = searches.filter((s) => !s.q || haystack.includes(s.q.toLowerCase()));
 
-    await Promise.all(
-      matching.map((search) =>
-        this.notifications.notifyUser(search.buyerId, {
+    // Voie durable : c'est le fan-out au plus fort volume potentiel, celui
+    // qui a le plus à gagner d'une reprise sur incident par destinataire.
+    await this.notifications.enqueueMany(
+      matching.map((search) => ({
+        userId: search.buyerId,
+        payload: {
           template: "saved_search_match",
           subject: "Nouvelle annonce correspondant à votre recherche — KatiKati",
           text: `Un nouvel article correspond à votre recherche${search.label ? ` "${search.label}"` : ""} : "${article.title}".`,
-        }),
-      ),
+        },
+      })),
     );
   }
 }

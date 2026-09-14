@@ -1,8 +1,11 @@
 import { Inject, Injectable, Logger } from "@nestjs/common";
+import { InjectQueue } from "@nestjs/bullmq";
+import type { Queue } from "bullmq";
 import { NotificationChannel, NotificationStatus } from "@prisma/client";
 import { PrismaService } from "../prisma/prisma.service";
 import { SMS_PROVIDER, SmsProvider } from "../common/providers/sms/sms-provider.interface";
 import { EMAIL_PROVIDER, EmailProvider } from "../common/providers/email/email-provider.interface";
+import { NOTIFICATIONS_QUEUE, SEND_NOTIFICATION_JOB, type SendNotificationJob } from "./notifications.queue";
 
 export interface NotifyPayload {
   template: string;
@@ -22,7 +25,70 @@ export class NotificationsService {
     private readonly prisma: PrismaService,
     @Inject(SMS_PROVIDER) private readonly smsProvider: SmsProvider,
     @Inject(EMAIL_PROVIDER) private readonly emailProvider: EmailProvider,
+    @InjectQueue(NOTIFICATIONS_QUEUE) private readonly queue: Queue<SendNotificationJob>,
   ) {}
+
+  // Voie durable : la notification est confiée à la file, qui la rejoue en
+  // cas d'échec et survit à un redémarrage du process. À préférer partout où
+  // l'envoi n'a pas besoin d'être terminé avant de répondre à l'utilisateur.
+  //
+  // Redis indisponible ne doit JAMAIS faire échouer l'action métier qui a
+  // déclenché la notification (publier un article, passer commande...) : on
+  // retombe alors sur un envoi direct, best-effort, comme avant l'ajout de
+  // la file. On perd la reprise sur incident, pas la notification.
+  async enqueue(userId: string, payload: NotifyPayload) {
+    try {
+      await this.queue.add(
+        SEND_NOTIFICATION_JOB,
+        { userId, payload },
+        {
+          attempts: 3,
+          backoff: { type: "exponential", delay: 5000 },
+          removeOnComplete: 1000,
+          removeOnFail: 5000,
+        },
+      );
+    } catch (error) {
+      this.logger.warn(
+        `File indisponible, envoi direct pour ${userId} : ${(error as Error).message}`,
+      );
+      await this.notifyUser(userId, payload).catch((err) =>
+        this.logger.error(`Envoi direct également échoué pour ${userId} : ${(err as Error).message}`),
+      );
+    }
+  }
+
+  // Variante groupée : un seul aller-retour Redis pour tout un lot, au lieu
+  // d'un par destinataire (le fan-out d'une mise en ligne peut en viser
+  // beaucoup).
+  async enqueueMany(jobs: SendNotificationJob[]) {
+    if (jobs.length === 0) return;
+    try {
+      await this.queue.addBulk(
+        jobs.map((data) => ({
+          name: SEND_NOTIFICATION_JOB,
+          data,
+          opts: {
+            attempts: 3,
+            backoff: { type: "exponential" as const, delay: 5000 },
+            removeOnComplete: 1000,
+            removeOnFail: 5000,
+          },
+        })),
+      );
+    } catch (error) {
+      this.logger.warn(
+        `File indisponible, envoi direct de ${jobs.length} notification(s) : ${(error as Error).message}`,
+      );
+      await Promise.all(
+        jobs.map((j) =>
+          this.notifyUser(j.userId, j.payload).catch((err) =>
+            this.logger.error(`Envoi direct échoué pour ${j.userId} : ${(err as Error).message}`),
+          ),
+        ),
+      );
+    }
+  }
 
   async notifyUser(userId: string, payload: NotifyPayload) {
     const user = await this.prisma.user.findUnique({ where: { id: userId } });

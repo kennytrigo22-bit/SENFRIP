@@ -515,14 +515,17 @@ export class ArticlesService {
       select: { firstName: true, lastName: true },
     });
     const sellerName = `${seller?.firstName ?? ""} ${seller?.lastName ?? ""}`.trim() || "Un vendeur que vous suivez";
-    await Promise.all(
-      followers.map((f) =>
-        this.notifications.notifyUser(f.buyerId, {
+    // Envoi groupé sur la file : un seul aller-retour Redis, et chaque
+    // destinataire est rejoué indépendamment si son envoi échoue.
+    await this.notifications.enqueueMany(
+      followers.map((f) => ({
+        userId: f.buyerId,
+        payload: {
           template: "vendor_new_listing",
           subject: "Nouvel article d'un vendeur suivi — KatiKati",
           text: `${sellerName} vient de publier un nouvel article : "${title}".`,
-        }),
-      ),
+        },
+      })),
     );
   }
 
