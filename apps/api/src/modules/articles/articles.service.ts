@@ -3,6 +3,7 @@ import {
   ConflictException,
   ForbiddenException,
   Injectable,
+  Logger,
   NotFoundException,
 } from "@nestjs/common";
 import { Cron, CronExpression } from "@nestjs/schedule";
@@ -41,6 +42,8 @@ const SELLER_CARD = {
 
 @Injectable()
 export class ArticlesService {
+  private readonly logger = new Logger(ArticlesService.name);
+
   constructor(
     private readonly prisma: PrismaService,
     private readonly systemParameters: SystemParametersService,
@@ -180,11 +183,7 @@ export class ArticlesService {
       include: { photos: true, category: true, grade: true },
     });
 
-    await this.notifyAdminsOfSubmission(article.title, status);
-    if (status === ArticleStatus.EN_LIGNE) {
-      await this.notifyFollowersOfNewListing(sellerId, article.title);
-      await this.savedSearchesService.notifyMatchingSavedSearches(article);
-    }
+    this.dispatchListingNotifications(article, sellerId, status);
 
     return { ...article, pricing: this.getPricing(article.price) };
   }
@@ -364,8 +363,7 @@ export class ArticlesService {
         moderationReason: null,
       },
     });
-    await this.notifyFollowersOfNewListing(updated.sellerId, updated.title);
-    await this.savedSearchesService.notifyMatchingSavedSearches(updated);
+    this.dispatchListingNotifications(updated, updated.sellerId, ArticleStatus.EN_LIGNE);
     return updated;
   }
 
@@ -455,6 +453,33 @@ export class ArticlesService {
 
     await this.prisma.article.delete({ where: { id } });
     return { deleted: true, retired: false };
+  }
+
+  // Les notifications de mise en ligne (admins, abonnés du vendeur, alertes
+  // de recherche enregistrée) sont volontairement détachées de la requête
+  // HTTP : elles peuvent toucher beaucoup de destinataires, et le vendeur
+  // n'a aucune raison d'attendre leur envoi pour voir son article publié.
+  // Les erreurs sont journalisées, jamais propagées — un SMS qui échoue ne
+  // doit pas faire échouer une publication déjà enregistrée en base.
+  //
+  // Limite assumée en V1 : si le process meurt pendant l'envoi, les
+  // notifications restantes sont perdues (elles le sont déjà aujourd'hui,
+  // NotificationsService étant best-effort). Une file BullMQ — Redis est
+  // déjà là — apporterait la reprise sur incident.
+  private dispatchListingNotifications(
+    article: { id: string; title: string; description: string; categoryId: string; gradeId: string; brand: string | null; size: string | null; price: number },
+    sellerId: string,
+    status: ArticleStatus,
+  ) {
+    void (async () => {
+      await this.notifyAdminsOfSubmission(article.title, status);
+      if (status === ArticleStatus.EN_LIGNE) {
+        await this.notifyFollowersOfNewListing(sellerId, article.title);
+        await this.savedSearchesService.notifyMatchingSavedSearches(article);
+      }
+    })().catch((err) =>
+      this.logger.error(`Notifications de mise en ligne échouées pour ${article.id}: ${(err as Error).message}`),
+    );
   }
 
   // Notifie tous les comptes admin qu'un vendeur vient de publier un article —

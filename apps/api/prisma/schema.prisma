@@ -444,6 +444,10 @@ model Article {
   @@index([status, categoryId])
   @@index([status, price])
   @@index([status, createdAt])
+  // Tri par défaut du catalogue (boost en tête, puis relance, puis date) :
+  // sans cet index, chaque affichage déclenche un tri complet de tous les
+  // articles en ligne (vérifié à l'EXPLAIN : Seq Scan + Sort).
+  @@index([status, boostedUntil(sort: Desc), lastBumpedAt(sort: Desc), createdAt(sort: Desc)])
   @@index([sellerId])
   @@index([brandId])
   @@index([sizeOptionId])

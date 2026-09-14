@@ -1,4 +1,4 @@
-import { Body, Controller, Delete, Get, Param, Patch, Post, UseGuards } from "@nestjs/common";
+import { Body, Controller, Delete, Get, Param, Patch, Post, UseGuards, Header } from "@nestjs/common";
 import { DeliveryZonesService } from "./delivery-zones.service";
 import { CreateDeliveryZoneDto } from "./dto/create-delivery-zone.dto";
 import { UpdateDeliveryZoneDto } from "./dto/update-delivery-zone.dto";
@@ -12,6 +12,12 @@ import { ApiTags } from "@nestjs/swagger";
 export class DeliveryZonesController {
   constructor(private readonly deliveryZonesService: DeliveryZonesService) {}
 
+  // Donnees de reference publiques, administrees et rarement modifiees :
+  // 60 s de cache navigateur, puis 5 min pendant lesquelles la reponse
+  // perimee est servie instantanement le temps du rafraichissement en
+  // arriere-plan. Un changement admin est donc visible en moins d'une
+  // minute. Aucun contenu specifique a un utilisateur ici.
+  @Header("Cache-Control", "public, max-age=60, stale-while-revalidate=300")
   @Get()
   listActive() {
     return this.deliveryZonesService.listActive();

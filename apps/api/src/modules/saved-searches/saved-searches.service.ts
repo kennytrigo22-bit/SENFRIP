@@ -1,7 +1,6 @@
 import { BadRequestException, ForbiddenException, Injectable, NotFoundException } from "@nestjs/common";
 import { PrismaService } from "../../prisma/prisma.service";
 import { NotificationsService } from "../../notifications/notifications.service";
-import { buildArticleWhereClause } from "../../common/utils/article-where";
 import { UpsertSavedSearchDto } from "./dto/upsert-saved-search.dto";
 
 const MAX_SAVED_SEARCHES_PER_USER = 30;
@@ -9,6 +8,7 @@ const MAX_SAVED_SEARCHES_PER_USER = 30;
 interface MatchableArticle {
   id: string;
   title: string;
+  description: string;
   categoryId: string;
   size: string | null;
   brand: string | null;
@@ -63,24 +63,61 @@ export class SavedSearchesService {
   }
 
   // Accroché aux deux points où un article devient EN_LIGNE
-  // (ArticlesService.create / .approve) — évalue toutes les recherches
-  // actives en mémoire contre le nouvel article (V1, suffisant au volume
-  // actuel — § Phase 9 "Vinted du Sénégal").
+  // (ArticlesService.create / .approve).
+  //
+  // La question est posée à l'envers de l'intuition : plutôt que « pour
+  // chaque recherche enregistrée, cet article correspond-il ? » (2 requêtes
+  // par recherche, soit une charge proportionnelle au nombre total de
+  // recherches de la plateforme), on demande « quelles recherches
+  // correspondent à cet article ? » — une seule requête, quel que soit le
+  // volume.
+  //
+  // Seul le filtre plein texte `q` reste évalué en mémoire : il compare le
+  // texte de l'article à un motif stocké EN COLONNE, ce que l'API Prisma ne
+  // sait pas exprimer. Il s'applique après coup, sur l'ensemble déjà réduit
+  // par les filtres structurés.
   async notifyMatchingSavedSearches(article: MatchableArticle) {
-    const searches = await this.prisma.savedSearch.findMany({ where: { isActive: true } });
+    // Une recherche sur une catégorie parente couvre aussi ses enfants
+    // directs — même règle que le catalogue (buildArticleWhereClause).
+    const category = await this.prisma.category.findUnique({
+      where: { id: article.categoryId },
+      select: { parentId: true },
+    });
+    const categoryIds = [article.categoryId, ...(category?.parentId ? [category.parentId] : [])];
+
+    // `null` sur un critère = « non filtré », donc toujours compatible.
+    // Attention : un article sans taille ne doit PAS satisfaire une
+    // recherche qui exige une taille — d'où la comparaison stricte plutôt
+    // qu'un `undefined` que Prisma ignorerait silencieusement.
+    const searches = await this.prisma.savedSearch.findMany({
+      where: {
+        isActive: true,
+        AND: [
+          { OR: [{ categoryId: null }, { categoryId: { in: categoryIds } }] },
+          { OR: [{ gradeId: null }, { gradeId: article.gradeId }] },
+          { OR: [{ size: null }, { size: article.size }] },
+          article.brand
+            ? { OR: [{ brand: null }, { brand: { equals: article.brand, mode: "insensitive" } }] }
+            : { brand: null },
+          { OR: [{ minPrice: null }, { minPrice: { lte: article.price } }] },
+          { OR: [{ maxPrice: null }, { maxPrice: { gte: article.price } }] },
+        ],
+      },
+      select: { buyerId: true, label: true, q: true },
+    });
     if (searches.length === 0) return;
 
+    const haystack = `${article.title} ${article.description} ${article.brand ?? ""}`.toLowerCase();
+    const matching = searches.filter((s) => !s.q || haystack.includes(s.q.toLowerCase()));
+
     await Promise.all(
-      searches.map(async (search) => {
-        const where = await buildArticleWhereClause(this.prisma, search);
-        const match = await this.prisma.article.count({ where: { ...where, id: article.id } });
-        if (match === 0) return;
-        await this.notifications.notifyUser(search.buyerId, {
+      matching.map((search) =>
+        this.notifications.notifyUser(search.buyerId, {
           template: "saved_search_match",
           subject: "Nouvelle annonce correspondant à votre recherche — KatiKati",
           text: `Un nouvel article correspond à votre recherche${search.label ? ` "${search.label}"` : ""} : "${article.title}".`,
-        });
-      }),
+        }),
+      ),
     );
   }
 }

@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import Image from "next/image";
 import { motion, type Variants } from "framer-motion";
 import { Store } from "lucide-react";
 import { FavoriteButton } from "@/components/favorite-button";
@@ -33,12 +34,15 @@ export function ProductCard({ article }: { article: ProductCardArticle }) {
         <div className="overflow-hidden rounded-card bg-surface shadow-soft transition-shadow group-hover:shadow-pop">
           <div className="relative aspect-[3/4] w-full overflow-hidden bg-surface-soft">
             {article.photos[0] && (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img
+              // La grille affiche 2 colonnes sur mobile et jusqu'à 5 sur
+              // grand écran : `sizes` permet à Next de servir une vignette
+              // au lieu de la photo d'origine (souvent >150 Ko).
+              <Image
                 src={article.photos[0].url}
                 alt={article.title}
-                className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
-                loading="lazy"
+                fill
+                sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 20vw"
+                className="object-cover transition-transform duration-500 group-hover:scale-105"
               />
             )}
             <div className="absolute right-2 top-2">

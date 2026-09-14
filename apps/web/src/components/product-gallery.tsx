@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import Image from "next/image";
 import { cn } from "@/lib/utils";
 
 export function ProductGallery({ photos, alt }: { photos: { url: string }[]; alt: string }) {
@@ -12,9 +13,18 @@ export function ProductGallery({ photos, alt }: { photos: { url: string }[]; alt
 
   return (
     <div className="relative">
-      <div className="aspect-square w-full overflow-hidden bg-surface-soft">
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src={photos[active].url} alt={alt} className="h-full w-full object-cover" />
+      <div className="relative aspect-square w-full overflow-hidden bg-surface-soft">
+        {/* Image principale de la fiche produit : c'est le LCP de la page,
+            d'où `priority`. Pleine largeur sur mobile, moitié sur desktop
+            (la fiche est en deux colonnes à partir de `lg`). */}
+        <Image
+          src={photos[active].url}
+          alt={alt}
+          fill
+          priority
+          sizes="(max-width: 1024px) 100vw, 640px"
+          className="object-cover"
+        />
       </div>
       {photos.length > 1 && (
         <div className="absolute inset-x-0 bottom-4 flex justify-center gap-1.5">

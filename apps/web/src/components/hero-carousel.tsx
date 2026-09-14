@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import Image from "next/image";
 import { AnimatePresence, motion } from "framer-motion";
 
 interface Slide {
@@ -66,8 +67,18 @@ export function HeroCarousel() {
           transition={{ duration: 0.7, ease: "easeInOut" }}
           className="absolute inset-0"
         >
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={slide.image} alt="" className="h-full w-full object-cover" />
+          {/* `priority` sur la première diapo seulement : c'est la plus
+              grande image au-dessus de la ligne de flottaison (LCP). Les
+              suivantes se chargent normalement. `sizes` évite de servir une
+              image pleine largeur à un téléphone. */}
+          <Image
+            src={slide.image}
+            alt=""
+            fill
+            priority={index === 0}
+            sizes="(max-width: 1024px) 100vw, 1280px"
+            className="object-cover"
+          />
           <div className="absolute inset-0 bg-gradient-to-t from-brand-900/90 via-brand-900/35 to-brand-900/5" />
         </motion.div>
       </AnimatePresence>

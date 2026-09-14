@@ -1,4 +1,5 @@
 import Link from "next/link";
+import Image from "next/image";
 import type { ReactNode } from "react";
 import { AuthBackdrop } from "@/components/auth-backdrop";
 import { BrandWordmark, BRAND_NAME, BRAND_TAGLINE } from "@/components/brand-wordmark";
@@ -21,8 +22,9 @@ export function AuthShell({
       <div className="relative hidden w-1/2 flex-col justify-end overflow-hidden bg-gradient-to-br from-brand-800 via-brand-600 to-accent-600 p-12 text-white lg:flex">
         {image ? (
           <>
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={image} alt="" className="absolute inset-0 h-full w-full object-cover" />
+            {/* Visuel de fond, affiché seulement à partir de `lg` (le
+                conteneur est `hidden lg:flex`) et sur la moitié de l'écran. */}
+            <Image src={image} alt="" fill priority sizes="50vw" className="object-cover" />
             <div className="absolute inset-0 bg-gradient-to-t from-brand-900/92 via-brand-800/55 to-brand-600/15" />
           </>
         ) : (
