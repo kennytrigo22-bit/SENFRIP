@@ -29,6 +29,13 @@ import { ApiTags } from "@nestjs/swagger";
 // cache le reste du temps.
 const CATALOG_TTL_SECONDS = 300;
 
+// La fiche produit, elle, porte la disponibilite reelle de l'article :
+// un exemplaire vendu doit cesser d'etre annonce comme disponible tout de
+// suite, pas cinq minutes plus tard. Une seconde de cache suffit a absorber
+// les rafales (plusieurs visiteurs sur la meme fiche au meme instant) sans
+// jamais afficher un etat visiblement perime.
+const PRODUCT_TTL_SECONDS = 1;
+
 @ApiTags("Articles")
 @Controller("articles")
 export class ArticlesController {
@@ -73,11 +80,10 @@ export class ArticlesController {
   }
 
   // La fiche produit ne depend d'aucun visiteur (le prix negocie est lu par
-  // un autre appel, authentifie) : cache partage sans reserve.
-  @Header(
-    "Cache-Control",
-    `public, max-age=${CATALOG_TTL_SECONDS}, stale-while-revalidate=${CATALOG_TTL_SECONDS * 2}`,
-  )
+  // un autre appel, authentifie) : le cache peut etre partage. Pas de
+  // stale-while-revalidate ici — servir sciemment une version perimee irait
+  // contre la raison meme du TTL court sur cette page.
+  @Header("Cache-Control", `public, max-age=${PRODUCT_TTL_SECONDS}`)
   @Get(":id")
   findOne(@Param("id") id: string) {
     return this.articlesService.findOne(id);

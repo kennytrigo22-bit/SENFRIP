@@ -12,8 +12,9 @@ import { ContactSellerButton } from "@/components/contact-seller-button";
 import { ArticlePrice } from "@/components/article-price";
 import { ReportButton } from "@/components/report-button";
 
-// Doit rester alignee avec CATALOG_TTL_SECONDS cote API.
-const PRODUCT_REVALIDATE_SECONDS = 300;
+// Les avis n'ont pas cette contrainte : ils changent rarement et ne
+// conditionnent aucune decision d'achat immediate.
+const REVIEWS_REVALIDATE_SECONDS = 300;
 
 interface ArticleDetail {
   id: string;
@@ -45,11 +46,20 @@ interface SellerReview {
   buyer: { firstName: string | null; lastName: string | null };
 }
 
-// La fiche ne depend pas du visiteur (le prix negocie est charge a part, par
-// un appel authentifie) : elle se mutualise sur 5 min comme le catalogue.
+// La disponibilite affichee ici doit suivre la realite a la seconde, donc
+// aucun cache de donnees cote Next : chaque rendu interroge l'API.
+//
+// `revalidate: 1` a ete essaye et rejete : le cache de donnees de Next est
+// un stale-while-revalidate, il ressert la version perimee au premier
+// visiteur qui arrive apres l'expiration et ne se rafraichit qu'en
+// arriere-plan (mesure : il faut deux requetes pour voir un changement).
+// Ce visiteur-la est precisement celui qu'on ne veut pas tromper sur la
+// disponibilite d'un article. La mutualisation se fait a la place cote
+// API, ou l'en-tete `max-age=1` absorbe les rafales sans jamais servir de
+// perime.
 async function getArticle(id: string) {
   const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/articles/${id}`, {
-    next: { revalidate: PRODUCT_REVALIDATE_SECONDS },
+    cache: "no-store",
   });
   if (res.status === 404) return null;
   if (!res.ok) throw new Error("Erreur lors du chargement de l'article.");
@@ -58,7 +68,7 @@ async function getArticle(id: string) {
 
 async function getSellerReviews(sellerId: string) {
   const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/reviews/seller/${sellerId}`, {
-    next: { revalidate: PRODUCT_REVALIDATE_SECONDS },
+    next: { revalidate: REVIEWS_REVALIDATE_SECONDS },
   });
   if (!res.ok) return [];
   return (await res.json()) as SellerReview[];
