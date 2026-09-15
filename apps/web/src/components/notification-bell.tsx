@@ -21,7 +21,7 @@ export function NotificationBell() {
     <Link
       href="/notifications"
       aria-label="Notifications"
-      className="relative flex h-10 w-10 items-center justify-center rounded-full bg-surface-soft text-ink"
+      className="relative flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-full bg-surface-soft text-ink"
     >
       <Bell size={20} strokeWidth={2} />
       <AnimatePresence>

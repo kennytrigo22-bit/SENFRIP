@@ -11,8 +11,9 @@ const buttonVariants = cva(
   {
     variants: {
       variant: {
-        // Vert = action principale et structure ; orange = action "énergie"
-        // (mise en avant, promotion, incitation), conformément au logo.
+        // Orange profond = action principale et structure ; orange vif =
+        // action « énergie » (mise en avant, promotion, incitation). Sur un
+        // aplat vif, le texte est `brand-900` et jamais blanc (2,8:1).
         primary: "bg-brand-600 text-white hover:bg-brand-700 active:bg-brand-800",
         accent: "bg-accent-500 text-brand-900 hover:bg-accent-600 active:bg-accent-600",
         dark: "bg-ink text-bg hover:opacity-90",

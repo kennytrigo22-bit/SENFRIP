@@ -77,7 +77,7 @@ export function FavoriteButton({
           <Heart
             size={size === "sm" ? 16 : 20}
             strokeWidth={2}
-            className={isFavorite ? "fill-accent-500 text-accent-500" : "text-ink"}
+            className={isFavorite ? "fill-accent-600 text-accent-600" : "text-ink"}
           />
         )}
       </motion.span>

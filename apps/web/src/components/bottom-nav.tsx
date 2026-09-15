@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import Link, { useLinkStatus } from "next/link";
 import { usePathname } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
-import { Home, CirclePlus, ShoppingBag, Settings, type LucideIcon } from "lucide-react";
+import { Home, CirclePlus, ShoppingBag, Settings, LogIn, type LucideIcon } from "lucide-react";
 import { Spinner } from "@/components/ui/spinner";
 import { cn } from "@/lib/utils";
 import { apiProxy } from "@/lib/api";
@@ -23,16 +23,31 @@ const HIDDEN_PREFIXES = [...BACK_OFFICE_PREFIXES, ...AUTH_PREFIXES];
 
 // Favoris et Commandes ont rejoint le menu Profil — la barre du bas se
 // concentre sur les 4 actions principales. "Vendre" est mis en avant en
-// orange : c'est l'action génératrice de valeur, et l'orange de la marque
-// sert précisément à ça (le vert restant la couleur de structure/navigation).
-const ITEMS = [
-  { href: "/", label: "Accueil", icon: Home },
-  { href: "/vendeur/publier", label: "Vendre", icon: CirclePlus, emphasized: true },
-  { href: "/panier", label: "Panier", icon: ShoppingBag },
-  { href: "/dashboard", label: "Paramètres", icon: Settings },
-];
+// orange vif : c'est l'action génératrice de valeur. La nuance 600 et non
+// 500 parce qu'il s'agit ici d'une icône sur fond clair — le 500 n'y
+// atteint que 2,8:1, sous le seuil de 3:1 des éléments non textuels.
+// Le dernier onglet dépend de la session : « Paramètres » mène au tableau de
+// bord du compte, qui n'existe pas pour un visiteur anonyme — on lui propose
+// la connexion à la place plutôt qu'un aller-retour vers une page interdite.
+interface NavItem {
+  href: string;
+  label: string;
+  icon: LucideIcon;
+  emphasized?: boolean;
+}
 
-export function BottomNav() {
+function items(isAuthenticated: boolean): NavItem[] {
+  return [
+    { href: "/", label: "Accueil", icon: Home },
+    { href: "/vendeur/publier", label: "Vendre", icon: CirclePlus, emphasized: true },
+    { href: "/panier", label: "Panier", icon: ShoppingBag },
+    isAuthenticated
+      ? { href: "/dashboard", label: "Paramètres", icon: Settings }
+      : { href: "/connexion", label: "Connexion", icon: LogIn },
+  ];
+}
+
+export function BottomNav({ isAuthenticated }: { isAuthenticated: boolean }) {
   const pathname = usePathname();
   const [cartCount, setCartCount] = useState(0);
 
@@ -47,7 +62,7 @@ export function BottomNav() {
   return (
     <nav className="fixed inset-x-0 bottom-0 z-20 bg-surface shadow-[0_-2px_4px_rgba(0,0,0,0.05)] lg:hidden">
       <div className="mx-auto flex max-w-md items-center justify-around px-2 py-2 pb-[calc(0.5rem+env(safe-area-inset-bottom))]">
-        {ITEMS.map(({ href, label, icon: Icon, emphasized }) => {
+        {items(isAuthenticated).map(({ href, label, icon: Icon, emphasized }) => {
           const active = href === "/" ? pathname === "/" : pathname.startsWith(href);
           return (
             <Link
@@ -74,7 +89,7 @@ export function BottomNav() {
                     size={emphasized ? 24 : 20}
                     className={cn(
                       "transition-colors",
-                      active ? "text-white" : emphasized ? "text-accent-500" : "text-muted",
+                      active ? "text-white" : emphasized ? "text-accent-600" : "text-muted",
                     )}
                   />
                   <AnimatePresence>

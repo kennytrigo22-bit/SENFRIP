@@ -14,7 +14,7 @@ import { ReportButton } from "@/components/report-button";
 
 // Les avis n'ont pas cette contrainte : ils changent rarement et ne
 // conditionnent aucune decision d'achat immediate.
-const REVIEWS_REVALIDATE_SECONDS = 300;
+const REVIEWS_REVALIDATE_SECONDS = 60;
 
 interface ArticleDetail {
   id: string;

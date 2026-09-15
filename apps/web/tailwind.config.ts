@@ -1,8 +1,15 @@
 import type { Config } from "tailwindcss";
 
-// Charte graphique KatiKati — reprise du logo : vert forêt profond en couleur
-// principale (structure, CTA, icônes actives) et orange vif en accent
-// (badges, compteurs, mises en avant), sur un fond crème très clair.
+// Charte graphique KatiKati — reprise du logo, l'orange en couleur dominante :
+// `brand` (orange profond) porte toute la structure — navigation, CTA, états
+// actifs, titres — et `accent` (orange vif) les mises en avant, badges et
+// compteurs. Les deux échelles sont de la même famille : la profonde sert au
+// TEXTE et aux aplats à texte blanc, la vive uniquement aux APLATS.
+//
+// Le vert du logo n'a pas disparu, il est devenu délibérément rare : `leaf`
+// ne sert qu'au second « Kati » du mot-logo et aux états de succès/validation,
+// là où le vert veut dire quelque chose. C'est ce qui lui rend sa valeur de
+// signal — un vert partout ne signalerait plus rien.
 // Hanken Grotesk reste l'unique police.
 // Les tokens sémantiques (bg/surface/ink/...) sont des variables CSS définies
 // dans globals.css pour piloter le mode sombre/clair sans dupliquer les
@@ -19,34 +26,48 @@ const config: Config = {
         ink: "rgb(var(--color-ink) / <alpha-value>)",
         muted: "rgb(var(--color-muted) / <alpha-value>)",
         border: "rgb(var(--color-border) / <alpha-value>)",
-        // Vert forêt du logo — structure et actions principales.
+        // Orange profond du logo — structure et actions principales. La
+        // nuance 600 est choisie pour tenir les DEUX rôles : texte sur fond
+        // clair (5,2:1) et aplat à texte blanc (5,2:1). C'est ce qui permet à
+        // l'orange de remplacer le vert partout sans casser l'accessibilité,
+        // là où l'orange vif seul en serait incapable (2,8:1 dans les deux
+        // sens).
         brand: {
-          50: "#eaf3ee",
-          100: "#cde4d7",
-          200: "#9cc8b1",
-          300: "#63a785",
-          400: "#33845f",
-          500: "#1a5c40",
-          600: "#14432f", // couleur principale (CTA, icônes actives) — vert du logo
-          700: "#0f3324",
-          800: "#0a2418",
-          900: "#06170f",
+          50: "#fff7ed",
+          100: "#ffedd5",
+          200: "#fcd9b6",
+          300: "#fbb974", // texte orange sur fond sombre (10:1)
+          400: "#f78c2a",
+          500: "#e2650a",
+          600: "#c2410c", // couleur principale (CTA, icônes actives, liens)
+          700: "#9a3412",
+          800: "#7c2d12",
+          900: "#5b1f0c",
         },
-        // Orange du logo — badges, compteurs, mises en avant. Les états
+        // Orange vif du logo — badges, compteurs, mises en avant. Les états
         // d'erreur gardent leur propre rouge (`danger`), jamais l'accent.
         //
-        // Contraste : l'orange vif (500) est une couleur d'APLAT. En TEXTE sur
-        // fond clair il plafonne à 2,8:1, sous le seuil WCAG AA — utiliser
-        // alors `accent-700` (5,2:1 sur blanc). Sur un aplat orange, le texte
-        // doit être vert foncé (`brand-900`, 6:1) plutôt que blanc (2,8:1) —
-        // ce qui rejoue au passage la bichromie du logo.
+        // Contraste : le 500 est une couleur d'APLAT (2,8:1 en texte, donc
+        // jamais en texte ni en icône sur fond clair). En texte, utiliser 600
+        // sur fond clair et 400 sur fond sombre. Sur un aplat orange vif, le
+        // texte doit être `brand-900` (4,6:1), jamais blanc (2,8:1).
         accent: {
-          50: "#fff4ea",
-          100: "#ffe3c7",
-          400: "#ff9a3d", // texte orange sur fond sombre (8:1)
-          500: "#f97316", // orange principal du logo — aplats uniquement
-          600: "#e25c05", // aplats au survol / gros titres sur fond clair
-          700: "#b84a00", // texte orange sur fond clair (accessible)
+          50: "#fff7ed",
+          100: "#ffedd5",
+          400: "#ff9a3d", // texte orange sur fond sombre (7,9:1)
+          500: "#f97316", // orange vif du logo — aplats uniquement
+          600: "#c2410c", // texte et icônes orange sur fond clair (5,2:1)
+          700: "#9a3412", // variante plus contrastée (6,9:1)
+        },
+        // Vert forêt du logo — volontairement rare : mot-logo et états de
+        // succès/validation uniquement.
+        leaf: {
+          50: "#eaf3ee",
+          100: "#cde4d7",
+          300: "#63a785", // vert lisible sur fond sombre
+          500: "#1a5c40",
+          600: "#14432f", // vert du logo
+          700: "#0f3324",
         },
         // Conservé pour compat (badges/anciens usages) — alias sur les tokens
         // sémantiques ci-dessus plutôt qu'une palette figée.
@@ -62,7 +83,9 @@ const config: Config = {
           800: "rgb(var(--color-ink) / <alpha-value>)",
           900: "rgb(var(--color-ink) / <alpha-value>)",
         },
-        success: "#12b76a",
+        // Le vert de succès s'aligne sur celui du logo plutôt que sur un
+        // vert générique : c'est l'un des rares endroits où le vert parle.
+        success: "#1a5c40",
         warning: "#f79009",
         danger: "#f04438",
       },

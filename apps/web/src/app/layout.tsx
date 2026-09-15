@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import localFont from "next/font/local";
+import { cookies } from "next/headers";
 import "../styles/globals.css";
 import { Header } from "@/components/header";
 import { BottomNav } from "@/components/bottom-nav";
@@ -7,6 +8,7 @@ import { ThemeProvider } from "@/components/theme-provider";
 import { PageShell } from "@/components/page-shell";
 import { AnalyticsTracker } from "@/components/analytics-tracker";
 import { CookieConsentBanner } from "@/components/cookie-consent-banner";
+import { ACCESS_COOKIE, REFRESH_COOKIE } from "@/lib/auth-cookies";
 
 // Police auto-hébergée (fichier variable dans src/fonts) plutôt que
 // next/font/google : évite toute dépendance réseau au démarrage — le
@@ -36,15 +38,26 @@ export const viewport: Viewport = {
   ],
 };
 
-export default function RootLayout({ children }: { children: React.ReactNode }) {
+export default async function RootLayout({ children }: { children: React.ReactNode }) {
+  // L'état de connexion est déterminé ici, côté serveur, à partir des cookies
+  // httpOnly — et non par un appel client. Sans ça, l'en-tête montrait à un
+  // visiteur anonyme les icônes messagerie, notifications et profil, qui ne
+  // mènent qu'à des pages inaccessibles.
+  //
+  // Même règle que le proxy : une session existe tant qu'il reste au moins un
+  // des deux jetons (un access token expiré est renouvelé par le refresh).
+  const cookieStore = await cookies();
+  const isAuthenticated =
+    Boolean(cookieStore.get(ACCESS_COOKIE)?.value) || Boolean(cookieStore.get(REFRESH_COOKIE)?.value);
+
   return (
     <html lang="fr" className={hankenGrotesk.variable} suppressHydrationWarning>
       <body>
         <ThemeProvider attribute="class" defaultTheme="system" enableSystem>
           <AnalyticsTracker />
-          <Header />
+          <Header isAuthenticated={isAuthenticated} />
           <PageShell>{children}</PageShell>
-          <BottomNav />
+          <BottomNav isAuthenticated={isAuthenticated} />
           <CookieConsentBanner />
         </ThemeProvider>
       </body>

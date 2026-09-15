@@ -20,7 +20,7 @@ export function ThemeToggle() {
       type="button"
       onClick={() => setTheme(isDark ? "light" : "dark")}
       aria-label="Changer de thème"
-      className="relative flex h-10 w-10 items-center justify-center rounded-full bg-surface-soft text-ink"
+      className="relative flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-full bg-surface-soft text-ink"
     >
       <AnimatePresence mode="wait" initial={false}>
         {mounted && (

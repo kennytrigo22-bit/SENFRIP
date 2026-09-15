@@ -23,11 +23,11 @@ import { OptionalJwtAuthGuard } from "../../common/guards/optional-jwt-auth.guar
 import { CurrentUser, AuthenticatedUser } from "../../common/decorators/current-user.decorator";
 import { ApiTags } from "@nestjs/swagger";
 
-// Duree de fraicheur acceptee sur le catalogue et les fiches produit,
-// arretee avec le proprietaire du produit : une annonce publiee peut mettre
-// jusqu'a 5 min a apparaitre, en echange d'un catalogue servi depuis le
-// cache le reste du temps.
-const CATALOG_TTL_SECONDS = 300;
+// Duree de fraicheur acceptee sur le catalogue, arretee avec le
+// proprietaire du produit : une annonce publiee peut mettre jusqu'a une
+// minute a apparaitre, en echange d'un catalogue servi depuis le cache le
+// reste du temps.
+const CATALOG_TTL_SECONDS = 60;
 
 // La fiche produit, elle, porte la disponibilite reelle de l'article :
 // un exemplaire vendu doit cesser d'etre annonce comme disponible tout de

@@ -21,7 +21,10 @@ interface Overview {
   topCategories: { category: { name: string } | null; articlesVendus: number }[];
 }
 
-const BRAND = "#006d43";
+// Orange profond de la marque (brand-600). Recharts attend une couleur
+// litterale, pas une classe Tailwind — d'ou la constante, qui doit rester
+// alignee sur `brand.600` de tailwind.config.ts.
+const BRAND = "#c2410c";
 
 function ChartTooltip({ active, payload, label, unit }: { active?: boolean; payload?: { value: number }[]; label?: string; unit: string }) {
   if (!active || !payload?.length) return null;

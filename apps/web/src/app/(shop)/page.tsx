@@ -1,6 +1,24 @@
 import Link from "next/link";
 import { cookies } from "next/headers";
-import { SearchX, Shirt, Footprints, Smile, Watch } from "lucide-react";
+import {
+  SearchX,
+  Shirt,
+  Footprints,
+  Sofa,
+  Baby,
+  Smartphone,
+  Laptop,
+  Guitar,
+  Dumbbell,
+  BookOpen,
+  Car,
+  Bike,
+  Gamepad2,
+  Wrench,
+  Gem,
+  Tag,
+  type LucideIcon,
+} from "lucide-react";
 import { type ProductCardArticle } from "@/components/product-card";
 import { ProductGrid } from "@/components/product-grid";
 import { CatalogFilters } from "@/components/catalog-filters";
@@ -9,8 +27,8 @@ import { HeroCarousel } from "@/components/hero-carousel";
 import { ACCESS_COOKIE } from "@/lib/auth-cookies";
 
 // Fraicheur acceptee sur le catalogue, arretee avec le proprietaire du
-// produit : 5 min. Doit rester alignee avec CATALOG_TTL_SECONDS cote API.
-const CATALOG_REVALIDATE_SECONDS = 300;
+// produit : 1 min. Doit rester alignee avec CATALOG_TTL_SECONDS cote API.
+const CATALOG_REVALIDATE_SECONDS = 60;
 
 interface CatalogResponse {
   items: ProductCardArticle[];
@@ -24,9 +42,43 @@ interface Category {
   id: string;
   parentId: string | null;
   name: string;
+  slug: string;
 }
 
-const CATEGORY_ICONS = [Shirt, Shirt, Smile, Footprints, Watch];
+// L'icône se déduit du contenu de la catégorie, jamais de sa position dans la
+// liste. L'ancienne version piochait dans un tableau d'icônes de vêtements par
+// index : "Meubles" héritait d'un t-shirt, et toute catégorie créée ensuite par
+// un admin recevait une icône au hasard.
+//
+// Les mots-clés sont cherchés dans le slug (donc sans accent ni casse) : une
+// catégorie "Électronique" ou "Instruments de musique" créée demain depuis le
+// back-office tombe sur la bonne icône sans toucher au code, et `Tag` reste le
+// repli neutre pour tout ce qui n'est pas prévu — bien plus honnête qu'un
+// vêtement arbitraire.
+const CATEGORY_ICON_RULES: Array<[readonly string[], LucideIcon]> = [
+  [["meuble", "maison", "deco", "jardin"], Sofa],
+  [["bebe", "enfant", "puericulture"], Baby],
+  [["chaussure", "basket", "sandale", "botte"], Footprints],
+  [["telephone", "smartphone", "mobile"], Smartphone],
+  [["informatique", "ordinateur", "electromenager", "electronique", "high-tech"], Laptop],
+  [["musique", "instrument"], Guitar],
+  [["sport", "fitness", "musculation"], Dumbbell],
+  [["livre", "bd", "manga", "papeterie"], BookOpen],
+  [["velo", "trottinette"], Bike],
+  [["auto", "moto", "voiture", "piece"], Car],
+  [["jeu", "jouet", "console"], Gamepad2],
+  [["bricolage", "outil", "outillage"], Wrench],
+  [["bijou", "montre", "accessoire"], Gem],
+  [["vetement", "mode", "homme", "femme"], Shirt],
+];
+
+function categoryIcon(category: Category): LucideIcon {
+  const haystack = `${category.slug} ${category.name}`.toLowerCase();
+  for (const [keywords, Icon] of CATEGORY_ICON_RULES) {
+    if (keywords.some((keyword) => haystack.includes(keyword))) return Icon;
+  }
+  return Tag;
+}
 
 // Les catégories racine viennent de la base avec des noms complets
 // ("Vêtements Homme") ; la rangée d'icônes affiche une version courte
@@ -46,7 +98,7 @@ function shortCategoryLabel(name: string) {
 // (dans un sens comme dans l'autre) resteraient visibles dans le catalogue.
 //
 // C'est aussi ce qui dicte la strategie de cache : une reponse anonyme est la
-// meme pour tout le monde et se mutualise sur 5 min ; une reponse connectee
+// meme pour tout le monde et se mutualise sur 1 min ; une reponse connectee
 // est filtree pour ce visiteur-la et ne doit jamais etre mise en cache
 // partage, sinon le blocage fuiterait d'un compte a l'autre.
 async function getCatalog(
@@ -106,8 +158,8 @@ export default async function CatalogPage({
           <HeroCarousel />
 
           <div className="scrollbar-none mb-6 flex gap-4 overflow-x-auto lg:justify-center lg:gap-10 lg:overflow-visible">
-            {rootCategories.map((category, i) => {
-              const Icon = CATEGORY_ICONS[i % CATEGORY_ICONS.length];
+            {rootCategories.map((category) => {
+              const Icon = categoryIcon(category);
               return (
                 <Link
                   key={category.id}

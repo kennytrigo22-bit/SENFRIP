@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
-import { Home, Search, CirclePlus, ShoppingBag } from "lucide-react";
+import { Home, Search, CirclePlus, ShoppingBag, LogIn } from "lucide-react";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { NotificationBell } from "@/components/notification-bell";
 import { MessagesBell } from "@/components/messages-bell";
@@ -41,7 +41,7 @@ function Logo({ className }: { className?: string }) {
   );
 }
 
-export function Header() {
+export function Header({ isAuthenticated }: { isAuthenticated: boolean }) {
   const pathname = usePathname();
   const cartCount = useCartCount();
   const isAuth = AUTH_PREFIXES.some((prefix) => pathname.startsWith(prefix));
@@ -64,16 +64,30 @@ export function Header() {
         </Link>
         <div className="flex items-center gap-2">
           <ThemeToggle />
-          <MessagesBell />
-          <NotificationBell />
+          {/* Messagerie, notifications et profil n'ont de sens que pour une
+              session ouverte : un visiteur anonyme n'y trouverait que des
+              pages qui le renvoient à la connexion. On lui propose donc
+              directement l'entrée qui lui manque. */}
+          {isAuthenticated && <MessagesBell />}
+          {isAuthenticated && <NotificationBell />}
           <Link
             href="/panier"
             aria-label="Panier"
-            className="flex h-10 w-10 items-center justify-center rounded-full bg-surface-soft text-ink"
+            className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-full bg-surface-soft text-ink"
           >
             <ShoppingBag size={20} strokeWidth={2} />
           </Link>
-          <ProfileAvatar size={36} />
+          {isAuthenticated ? (
+            <ProfileAvatar size={36} />
+          ) : (
+            <Link
+              href="/connexion"
+              aria-label="Se connecter"
+              className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-full bg-brand-600 text-white"
+            >
+              <LogIn size={18} strokeWidth={2.25} />
+            </Link>
+          )}
         </div>
       </nav>
 
@@ -131,10 +145,20 @@ export function Header() {
               </Link>
             );
           })}
-          <MessagesBell />
-          <NotificationBell />
+          {isAuthenticated && <MessagesBell />}
+          {isAuthenticated && <NotificationBell />}
           <ThemeToggle />
-          <ProfileAvatar size={36} />
+          {isAuthenticated ? (
+            <ProfileAvatar size={36} />
+          ) : (
+            <Link
+              href="/connexion"
+              className="flex h-10 flex-shrink-0 items-center gap-2 rounded-full bg-brand-600 px-4 text-sm font-bold text-white transition-colors hover:bg-brand-700"
+            >
+              <LogIn size={16} strokeWidth={2.25} />
+              Se connecter
+            </Link>
+          )}
         </div>
       </nav>
     </header>
