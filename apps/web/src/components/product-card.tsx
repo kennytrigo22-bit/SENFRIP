@@ -5,6 +5,7 @@ import Image from "next/image";
 import { motion, type Variants } from "framer-motion";
 import { Store } from "lucide-react";
 import { FavoriteButton } from "@/components/favorite-button";
+import { AddToCartIconButton } from "@/components/add-to-cart-icon-button";
 import { LinkPendingOverlay } from "@/components/ui/link-pending-overlay";
 
 export interface ProductCardArticle {
@@ -28,7 +29,15 @@ export function ProductCard({ article }: { article: ProductCardArticle }) {
   const isBoosted = Boolean(article.boostedUntil && new Date(article.boostedUntil) > new Date());
 
   return (
-    <motion.div variants={cardEntrance} whileHover={{ y: -4 }} transition={{ duration: 0.2 }}>
+    // `data-product-card` sert de point d'ancrage au bouton « + » pour
+    // retrouver la photo à faire voler vers le panier.
+    <motion.div
+      data-product-card
+      className="relative"
+      variants={cardEntrance}
+      whileHover={{ y: -4 }}
+      transition={{ duration: 0.2 }}
+    >
       <Link href={`/produit/${article.id}`} className="group relative block">
         <LinkPendingOverlay />
         <div className="overflow-hidden rounded-card bg-surface shadow-soft transition-shadow group-hover:shadow-pop">
@@ -80,6 +89,18 @@ export function ProductCard({ article }: { article: ProductCardArticle }) {
           </div>
         </div>
       </Link>
+      {/* Hors du <Link> : un <button> imbriqué dans un <a> est invalide en
+          HTML et piège la navigation au clavier.
+          Le calque reprend l'`aspect-[3/4]` de la vignette et s'ancre en haut
+          de la carte : son bord bas coïncide donc exactement avec celui de la
+          photo, quelle que soit la hauteur du bloc de texte en dessous (taille
+          et vendeur sont optionnels). C'est ce qui évite un décalage codé en
+          dur. */}
+      <div className="pointer-events-none absolute inset-x-0 top-0 aspect-[3/4]">
+        <div className="pointer-events-auto absolute bottom-2 right-2 z-10">
+          <AddToCartIconButton articleId={article.id} />
+        </div>
+      </div>
     </motion.div>
   );
 }

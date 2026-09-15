@@ -73,6 +73,7 @@ export function Header({ isAuthenticated }: { isAuthenticated: boolean }) {
           <Link
             href="/panier"
             aria-label="Panier"
+            data-cart-target
             className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-full bg-surface-soft text-ink"
           >
             <ShoppingBag size={20} strokeWidth={2} />
@@ -120,6 +121,7 @@ export function Header({ isAuthenticated }: { isAuthenticated: boolean }) {
               <Link
                 key={label}
                 href={href}
+                {...(label === "Panier" ? { "data-cart-target": true } : {})}
                 className={cn(
                   "group relative flex flex-col items-center gap-1 text-xs font-bold transition-colors",
                   active ? "text-brand-600" : "text-muted hover:text-brand-600",

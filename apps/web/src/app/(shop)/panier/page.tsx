@@ -1,13 +1,18 @@
 "use client";
 
-import { useEffect, useMemo, useState, useTransition } from "react";
+import { useCallback, useEffect, useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { Minus, Plus, X, Store } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Alert } from "@/components/ui/alert";
-import { apiProxy, ApiError } from "@/lib/api";
+import { apiProxy, apiPublic, ApiError } from "@/lib/api";
+import {
+  readGuestCart,
+  removeGuestItem,
+  setGuestQuantity,
+} from "@/lib/guest-cart";
 
 interface CartItem {
   id: string;
@@ -36,6 +41,38 @@ export default function CartPage() {
   const [error, setError] = useState<string | null>(null);
   const [removingId, setRemovingId] = useState<string | null>(null);
   const [negotiatedPrices, setNegotiatedPrices] = useState<Record<string, number>>({});
+  const [isGuest, setIsGuest] = useState(false);
+
+  // Reconstitue la forme `Cart` à partir du panier local, en allant chercher
+  // chaque article sur l'API publique. Le panier local ne garde que des
+  // identifiants : titre, prix et stock doivent venir du serveur, sinon un prix
+  // modifié depuis la visite resterait affiché à l'ancienne valeur.
+  const loadGuestCart = useCallback(async () => {
+    const stored = readGuestCart();
+    if (stored.length === 0) {
+      setCart({ items: [] });
+      return;
+    }
+    const articles = await Promise.all(
+      stored.map((entry) =>
+        apiPublic(`/articles/${entry.articleId}`)
+          .then((article) => ({ entry, article }))
+          // Article retiré ou vendu entre-temps : on l'ignore plutôt que de
+          // faire échouer tout le panier.
+          .catch(() => null),
+      ),
+    );
+    setCart({
+      items: articles
+        .filter((r): r is NonNullable<typeof r> => r !== null)
+        .map(({ entry, article }) => ({
+          id: `guest-${entry.articleId}`,
+          articleId: entry.articleId,
+          quantity: entry.quantity,
+          article: article as CartItem["article"],
+        })),
+    });
+  }, []);
 
   useEffect(() => {
     apiProxy("/cart")
@@ -54,8 +91,12 @@ export default function CartPage() {
         });
       })
       .catch((err) => {
+        // Visiteur non connecté : on affiche son panier local au lieu de le
+        // renvoyer vers la connexion. Se connecter n'est exigé qu'au moment de
+        // valider la commande.
         if (err instanceof ApiError && err.status === 401) {
-          router.push("/connexion");
+          setIsGuest(true);
+          void loadGuestCart();
           return;
         }
         setError(err instanceof ApiError ? err.message : "Erreur de chargement.");
@@ -82,6 +123,12 @@ export default function CartPage() {
 
   async function removeItem(articleId: string) {
     setRemovingId(articleId);
+    if (isGuest) {
+      removeGuestItem(articleId);
+      await loadGuestCart();
+      setRemovingId(null);
+      return;
+    }
     try {
       const updated = await apiProxy(`/cart/items/${articleId}`, { method: "DELETE" });
       setCart(updated);
@@ -96,6 +143,12 @@ export default function CartPage() {
     const nextQuantity = item.quantity + delta;
     setRemovingId(item.articleId);
     setError(null);
+    if (isGuest) {
+      setGuestQuantity(item.articleId, nextQuantity);
+      await loadGuestCart();
+      setRemovingId(null);
+      return;
+    }
     try {
       const updated =
         nextQuantity <= 0
@@ -247,9 +300,16 @@ export default function CartPage() {
                 size="lg"
                 className="lg:w-full"
                 loading={navigatingToCheckout}
-                onClick={() => startCheckoutTransition(() => router.push("/checkout"))}
+                onClick={() =>
+                  startCheckoutTransition(() =>
+                    // Seul point du parcours où la connexion est exigée.
+                    // `next` ramène la personne au panier une fois
+                    // connectée, son panier local ayant été fusionné.
+                    router.push(isGuest ? "/connexion?next=/panier" : "/checkout"),
+                  )
+                }
               >
-                Commander
+                {isGuest ? "Se connecter pour commander" : "Commander"}
               </Button>
             </div>
           </div>

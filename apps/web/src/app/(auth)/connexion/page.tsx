@@ -11,6 +11,7 @@ import { GoogleIcon } from "@/components/google-icon";
 import { cn } from "@/lib/utils";
 import { apiPublic, ApiError } from "@/lib/api";
 import { getPostLoginRedirectPath } from "@/lib/post-login-redirect";
+import { mergeGuestCartIntoAccount } from "@/lib/guest-cart";
 
 type Method = "phone" | "email";
 
@@ -45,7 +46,18 @@ export default function ConnexionPage() {
       // données de l'utilisateur précédent tant qu'ils ne sont pas
       // remontés, et Next.js peut aussi resservir une page mise en cache
       // pour l'ancienne session.
-      window.location.href = await getPostLoginRedirectPath();
+      // Le panier constitué avant la connexion rejoint le compte, sinon il
+      // serait silencieusement perdu au moment précis où la personne accepte
+      // de s'identifier POUR commander.
+      await mergeGuestCartIntoAccount();
+
+      // `?next=` l'emporte sur la destination par défaut : quelqu'un envoyé
+      // ici depuis son panier doit y revenir, pas atterrir sur le catalogue.
+      const next = new URLSearchParams(window.location.search).get("next");
+      window.location.href =
+        next && next.startsWith("/") && !next.startsWith("//")
+          ? next
+          : await getPostLoginRedirectPath();
     } catch (err) {
       setError(err instanceof ApiError ? err.message : "Une erreur est survenue.");
     } finally {

@@ -1,6 +1,5 @@
 "use client";
 
-import { useEffect, useState } from "react";
 import Link, { useLinkStatus } from "next/link";
 import { usePathname } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
@@ -14,8 +13,8 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { Spinner } from "@/components/ui/spinner";
+import { useCartCount } from "@/hooks/use-cart-count";
 import { cn } from "@/lib/utils";
-import { apiProxy } from "@/lib/api";
 import { AUTH_PREFIXES, BACK_OFFICE_PREFIXES } from "@/lib/route-groups";
 
 // Enfant direct de <Link> : lit son état de transition via useLinkStatus()
@@ -67,13 +66,10 @@ function items(isAuthenticated: boolean): NavItem[] {
 
 export function BottomNav({ isAuthenticated }: { isAuthenticated: boolean }) {
   const pathname = usePathname();
-  const [cartCount, setCartCount] = useState(0);
-
-  useEffect(() => {
-    apiProxy("/cart")
-      .then((cart: { items: unknown[] }) => setCartCount(cart.items?.length ?? 0))
-      .catch(() => setCartCount(0));
-  }, [pathname]);
+  // Même source que l'en-tête : le hook gère seul le panier serveur et le
+  // panier local, au lieu de dupliquer ici un appel qui ne connaîtrait que le
+  // premier.
+  const cartCount = useCartCount();
 
   if (HIDDEN_PREFIXES.some((prefix) => pathname.startsWith(prefix))) return null;
 
@@ -86,6 +82,7 @@ export function BottomNav({ isAuthenticated }: { isAuthenticated: boolean }) {
             <Link
               key={href}
               href={href}
+              {...(href === "/panier" ? { "data-cart-target": true } : {})}
               className="relative flex min-w-0 flex-col items-center gap-0.5 px-0.5 py-1"
               aria-label={label}
               aria-current={active ? "page" : undefined}
