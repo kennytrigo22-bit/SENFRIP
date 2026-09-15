@@ -153,7 +153,7 @@ export default function AdminSettlementsPage() {
         <div className="overflow-hidden rounded-card border border-border bg-surface shadow-soft">
           {settlements.map((s, index) => (
             <div key={s.id} className={`flex items-center gap-3 px-4 py-3.5 ${index > 0 ? "border-t border-border" : ""}`}>
-              <span className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-full bg-green-50 text-success dark:bg-green-900/20">
+              <span className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-full bg-brand-50 text-success dark:bg-brand-900/30">
                 <Wallet size={16} strokeWidth={2} />
               </span>
               <div className="min-w-0 flex-1">

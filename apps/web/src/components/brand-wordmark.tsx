@@ -24,7 +24,7 @@ export function BrandWordmark({
 }) {
   return (
     <span className={cn("font-heading tracking-tight", className)}>
-      <span className={onDark ? "text-leaf-200" : "text-leaf-600 dark:text-leaf-200"}>Kati</span>
+      <span className={onDark ? "text-brand-200" : "text-brand-600 dark:text-brand-200"}>Kati</span>
       <span className="text-accent-500">Kati</span>
     </span>
   );

@@ -43,7 +43,7 @@ const CATEGORY_STYLE: { match: (t: string) => boolean; icon: LucideIcon; tone: s
   {
     match: (t) => t.startsWith("settlement_"),
     icon: Wallet,
-    tone: "bg-green-50 text-success dark:bg-green-900/20",
+    tone: "bg-brand-50 text-success dark:bg-brand-900/30",
   },
   {
     match: (t) => t.startsWith("ticket_"),

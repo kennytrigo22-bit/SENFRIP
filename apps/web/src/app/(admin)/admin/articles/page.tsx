@@ -113,7 +113,7 @@ function AdminArticlesContent() {
       )}
 
       {message && (
-        <div className="mb-4 rounded-2xl bg-green-50 px-4 py-2 text-sm text-green-800">{message}</div>
+        <div className="mb-4 rounded-2xl bg-brand-50 px-4 py-2 text-sm text-brand-700">{message}</div>
       )}
       {error && <p className="mb-4 text-sm text-danger">{error}</p>}
 

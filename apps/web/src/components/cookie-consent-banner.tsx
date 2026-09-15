@@ -45,7 +45,7 @@ export function CookieConsentBanner() {
               <div className="mt-3 flex gap-2">
                 <button
                   onClick={() => choose("accepted")}
-                  className="h-9 flex-1 rounded-full bg-brand-600 px-4 text-xs font-bold text-white transition-transform active:scale-95"
+                  className="h-9 flex-1 rounded-full bg-accent-500 px-4 text-xs font-bold text-brand-900 transition-transform active:scale-95"
                 >
                   Accepter
                 </button>

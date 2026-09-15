@@ -83,7 +83,7 @@ export function Header({ isAuthenticated }: { isAuthenticated: boolean }) {
             <Link
               href="/connexion"
               aria-label="Se connecter"
-              className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-full bg-brand-600 text-white"
+              className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-full bg-accent-500 text-brand-900"
             >
               <LogIn size={18} strokeWidth={2.25} />
             </Link>
@@ -159,7 +159,7 @@ export function Header({ isAuthenticated }: { isAuthenticated: boolean }) {
           ) : (
             <Link
               href="/connexion"
-              className="flex h-10 flex-shrink-0 items-center gap-2 rounded-full bg-brand-600 px-4 text-sm font-bold text-white transition-colors hover:bg-brand-700"
+              className="flex h-10 flex-shrink-0 items-center gap-2 rounded-full bg-accent-500 px-4 text-sm font-bold text-brand-900 transition-colors hover:bg-accent-400"
             >
               <LogIn size={16} strokeWidth={2.25} />
               Se connecter

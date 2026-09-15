@@ -1,19 +1,19 @@
 import type { Config } from "tailwindcss";
 
-// Charte graphique KatiKati — reprise du logo, l'orange en couleur dominante :
-// `brand` (orange profond) porte toute la structure — navigation, CTA, états
-// actifs, titres — et `accent` (orange vif) les mises en avant, badges et
-// compteurs. Les deux échelles sont de la même famille : la profonde sert au
-// TEXTE et aux aplats à texte blanc, la vive uniquement aux APLATS.
+// Charte graphique KatiKati — les deux couleurs du logo, chacune avec un rôle
+// distinct plutôt qu'une qui écrase l'autre :
 //
-// Le vert du logo n'a pas disparu, il est devenu délibérément rare : `leaf`
-// ne sert qu'au second « Kati » du mot-logo et aux états de succès/validation,
-// là où le vert veut dire quelque chose. C'est ce qui lui rend sa valeur de
-// signal — un vert partout ne signalerait plus rien.
+//   `brand`  = VERT #0B3C28 — la STRUCTURE. Navigation, liens, états actifs,
+//              chapeaux de section, focus, panneaux. C'est le calme, et c'est
+//              majoritaire en surface parce que la structure est partout.
+//   `accent` = ORANGE #FE9F02 — l'ACTION. Boutons principaux, prix, badges,
+//              compteurs, « Vendre ». C'est l'énergie, et c'est ce qui attire
+//              l'œil précisément parce que ce n'est pas partout.
+//
+// Faire porter la structure par l'orange revenait à saturer l'écran : une
+// couleur d'alerte utilisée partout ne signale plus rien. Le vert reprend
+// donc le fond de scène, l'orange garde tout ce sur quoi on clique.
 // Hanken Grotesk reste l'unique police.
-// Les tokens sémantiques (bg/surface/ink/...) sont des variables CSS définies
-// dans globals.css pour piloter le mode sombre/clair sans dupliquer les
-// classes dans chaque composant.
 const config: Config = {
   darkMode: "class",
   content: ["./src/**/*.{js,ts,jsx,tsx,mdx}"],
@@ -26,51 +26,38 @@ const config: Config = {
         ink: "rgb(var(--color-ink) / <alpha-value>)",
         muted: "rgb(var(--color-muted) / <alpha-value>)",
         border: "rgb(var(--color-border) / <alpha-value>)",
-        // Orange de la marque — `brand.400` EST la couleur du logo (#FE9F02).
-        // Les nuances plus sombres de la même teinte servent au texte et aux
-        // aplats à texte blanc : un orange clair ne peut pas tenir ces rôles
-        // (2,06:1 sur blanc, dans les deux sens), c'est une contrainte
-        // physique et non un choix de goût. La 600 est la nuance pivot :
-        // 5,02:1 en texte sur fond clair ET en aplat sous du blanc.
+        // Vert de la marque (#0B3C28) — structure. Très sombre, donc à
+        // l'aise dans les deux sens : texte sur fond clair comme aplat sous
+        // du blanc (12,4:1). Le 200 est la déclinaison claire du mot-logo
+        // posé sur fond sombre.
         brand: {
-          50: "#fff8ec",
-          100: "#ffedcd",
-          200: "#ffdb9b",
-          300: "#ffc55f", // texte orange sur fond sombre (11,9:1)
-          400: "#fe9f02", // ORANGE DE MARQUE — aplats, mises en avant, mot-logo
-          500: "#d97f06",
-          600: "#b45309", // texte, icônes et boutons pleins (5,02:1)
-          700: "#92400e",
-          800: "#78350f",
-          900: "#4a2409",
-        },
-        // Même famille, réservée aux mises en avant : badges, compteurs,
-        // boutons « énergie ». Le 500 est l'orange exact du logo. Les états
-        // d'erreur gardent leur propre rouge (`danger`), jamais l'accent.
-        //
-        // Contraste : le 500 est une couleur d'APLAT, jamais de texte ni
-        // d'icône sur fond clair. Sur un aplat orange, le texte est
-        // `brand-900` (6,6:1) et jamais blanc (2,1:1).
-        accent: {
-          50: "#fff8ec",
-          100: "#ffedcd",
-          400: "#ffbe5c", // texte orange sur fond sombre (10,1:1)
-          500: "#fe9f02", // ORANGE DE MARQUE — aplats uniquement
-          600: "#b45309", // texte et icônes sur fond clair (5,02:1)
-          700: "#92400e", // sur fond teinté clair (6,2:1)
-        },
-        // Vert de la marque (#0B3C28) — volontairement rare : mot-logo et
-        // états de succès/validation uniquement. Le 200 est la déclinaison
-        // claire utilisée quand le mot-logo est posé sur un fond sombre, pour
-        // que la bichromie du logo tienne partout au lieu de virer au blanc.
-        leaf: {
           50: "#eaf3ee",
           100: "#cbe3d7",
           200: "#9ad4b8",
-          300: "#5fa284",
+          300: "#5fa284", // texte vert sur fond sombre (6,2:1)
+          400: "#2f7d57",
           500: "#14563a",
-          600: "#0b3c28", // VERT DE MARQUE
+          600: "#0b3c28", // VERT DE MARQUE — liens, états actifs, aplats
           700: "#07291b",
+          800: "#051d13",
+          900: "#03120c",
+        },
+        // Orange de la marque (#FE9F02) — action. Le 500 est la couleur
+        // exacte du logo ; les nuances sombres existent parce qu'un orange
+        // clair ne peut être ni du texte ni un aplat sous du blanc (2,06:1
+        // dans les deux sens). Les états d'erreur gardent leur propre rouge
+        // (`danger`), jamais l'accent.
+        //
+        // Sur un aplat orange, le texte est `brand-900` (9,3:1) — la
+        // bichromie du logo, et non du blanc (2,1:1).
+        accent: {
+          50: "#fff8ec",
+          100: "#ffedcd",
+          300: "#ffd28a",
+          400: "#ffbe5c", // survol des aplats ; texte orange sur fond sombre
+          500: "#fe9f02", // ORANGE DE MARQUE — aplats, boutons, mises en avant
+          600: "#b45309", // texte et icônes orange sur fond clair (5,02:1)
+          700: "#92400e", // sur fond teinté clair (6,2:1)
         },
         // Conservé pour compat (badges/anciens usages) — alias sur les tokens
         // sémantiques ci-dessus plutôt qu'une palette figée.
@@ -86,8 +73,8 @@ const config: Config = {
           800: "rgb(var(--color-ink) / <alpha-value>)",
           900: "rgb(var(--color-ink) / <alpha-value>)",
         },
-        // Le vert de succès s'aligne sur celui du logo plutôt que sur un
-        // vert générique : c'est l'un des rares endroits où le vert parle.
+        // Le succès s'aligne sur le vert du logo plutôt que sur un vert
+        // générique.
         success: "#14563a",
         warning: "#f79009",
         danger: "#f04438",

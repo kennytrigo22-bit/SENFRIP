@@ -31,7 +31,7 @@ const COLUMNS = [
 
 export function SiteFooter() {
   return (
-    <footer className="mt-auto hidden bg-[#1c1612] px-8 pb-8 pt-16 text-white lg:block">
+    <footer className="mt-auto hidden bg-brand-800 px-8 pb-8 pt-16 text-white lg:block">
       <div className="mx-auto grid max-w-7xl grid-cols-4 gap-8">
         <div className="col-span-1">
           <BrandWordmark onDark className="mb-1 block text-2xl font-extrabold" />

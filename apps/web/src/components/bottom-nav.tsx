@@ -4,7 +4,15 @@ import { useEffect, useState } from "react";
 import Link, { useLinkStatus } from "next/link";
 import { usePathname } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
-import { Home, CirclePlus, ShoppingBag, Settings, LogIn, type LucideIcon } from "lucide-react";
+import {
+  Home,
+  CirclePlus,
+  ShoppingBag,
+  MessageCircle,
+  LayoutGrid,
+  User,
+  type LucideIcon,
+} from "lucide-react";
 import { Spinner } from "@/components/ui/spinner";
 import { cn } from "@/lib/utils";
 import { apiProxy } from "@/lib/api";
@@ -21,14 +29,6 @@ function ItemIcon({ Icon, size, className }: { Icon: LucideIcon; size: number; c
 
 const HIDDEN_PREFIXES = [...BACK_OFFICE_PREFIXES, ...AUTH_PREFIXES];
 
-// Favoris et Commandes ont rejoint le menu Profil — la barre du bas se
-// concentre sur les 4 actions principales. "Vendre" est mis en avant en
-// orange vif : c'est l'action génératrice de valeur. La nuance 600 et non
-// 500 parce qu'il s'agit ici d'une icône sur fond clair — le 500 n'y
-// atteint que 2,8:1, sous le seuil de 3:1 des éléments non textuels.
-// Le dernier onglet dépend de la session : « Paramètres » mène au tableau de
-// bord du compte, qui n'existe pas pour un visiteur anonyme — on lui propose
-// la connexion à la place plutôt qu'un aller-retour vers une page interdite.
 interface NavItem {
   href: string;
   label: string;
@@ -36,14 +36,31 @@ interface NavItem {
   emphasized?: boolean;
 }
 
+// Cinq entrées, dont la deuxième dépend de la session : le chat n'existe pas
+// pour un visiteur anonyme, qui se voit proposer le catalogue à la place.
+// « Profil » le renvoie à la connexion plutôt que vers un tableau de bord
+// qu'il ne peut pas ouvrir.
+//
+// « Vendre » est mis en avant en orange : c'est l'action génératrice de
+// valeur. La nuance 600 et non 500 parce qu'il s'agit d'une icône sur fond
+// clair — le 500 n'y atteint que 2,1:1, sous le seuil de 3:1 des éléments
+// non textuels.
+//
+// Le catalogue pointe vers `/?sort=recent` et non `/` : la page d'accueil
+// masque son en-tête marketing dès qu'un paramètre de recherche est présent,
+// ce qui donne bien la grille d'articles seule — et évite deux entrées de
+// menu vers exactement la même vue.
 function items(isAuthenticated: boolean): NavItem[] {
   return [
     { href: "/", label: "Accueil", icon: Home },
+    isAuthenticated
+      ? { href: "/messages", label: "Chat", icon: MessageCircle }
+      : { href: "/?sort=recent", label: "Catalogue", icon: LayoutGrid },
     { href: "/vendeur/publier", label: "Vendre", icon: CirclePlus, emphasized: true },
     { href: "/panier", label: "Panier", icon: ShoppingBag },
     isAuthenticated
-      ? { href: "/dashboard", label: "Paramètres", icon: Settings }
-      : { href: "/connexion", label: "Connexion", icon: LogIn },
+      ? { href: "/dashboard", label: "Profil", icon: User }
+      : { href: "/connexion", label: "Profil", icon: User },
   ];
 }
 
@@ -61,14 +78,14 @@ export function BottomNav({ isAuthenticated }: { isAuthenticated: boolean }) {
 
   return (
     <nav className="fixed inset-x-0 bottom-0 z-20 bg-surface shadow-[0_-2px_4px_rgba(0,0,0,0.05)] lg:hidden">
-      <div className="mx-auto flex max-w-md items-center justify-around px-2 py-2 pb-[calc(0.5rem+env(safe-area-inset-bottom))]">
+      <div className="mx-auto flex max-w-md items-center justify-around px-1 py-2 pb-[calc(0.5rem+env(safe-area-inset-bottom))]">
         {items(isAuthenticated).map(({ href, label, icon: Icon, emphasized }) => {
           const active = href === "/" ? pathname === "/" : pathname.startsWith(href);
           return (
             <Link
               key={href}
               href={href}
-              className="relative flex flex-col items-center gap-0.5 px-1 py-1"
+              className="relative flex min-w-0 flex-col items-center gap-0.5 px-0.5 py-1"
               aria-label={label}
               aria-current={active ? "page" : undefined}
             >
@@ -81,7 +98,7 @@ export function BottomNav({ isAuthenticated }: { isAuthenticated: boolean }) {
               )}
               <motion.span
                 whileTap={{ scale: 0.85 }}
-                className="relative flex flex-col items-center gap-0.5 px-3 py-1"
+                className="relative flex flex-col items-center gap-0.5 px-2.5 py-1"
               >
                 <span className="relative">
                   <ItemIcon

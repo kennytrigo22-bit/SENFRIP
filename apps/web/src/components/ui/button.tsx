@@ -11,11 +11,15 @@ const buttonVariants = cva(
   {
     variants: {
       variant: {
-        // Orange profond = action principale et structure ; orange vif =
-        // action « énergie » (mise en avant, promotion, incitation). Sur un
-        // aplat vif, le texte est `brand-900` et jamais blanc (2,8:1).
-        primary: "bg-brand-600 text-white hover:bg-brand-700 active:bg-brand-800",
-        accent: "bg-accent-500 text-brand-900 hover:bg-accent-600 active:bg-accent-600",
+        // L'action principale est ORANGE — c'est ce sur quoi on clique, et
+        // c'est ce qui doit attirer l'œil sur un fond de scène vert. Le texte
+        // y est vert foncé (9,3:1), la bichromie du logo : du blanc sur cet
+        // orange ne donnerait que 2,1:1. Le survol ÉCLAIRCIT au lieu
+        // d'assombrir, parce que la nuance sombre de l'orange est réservée au
+        // texte et ferait tomber le contraste du libellé à 3,8:1.
+        primary: "bg-accent-500 text-brand-900 hover:bg-accent-400 active:bg-accent-400",
+        // Variante verte : actions de structure (retour, secondaire fort).
+        accent: "bg-brand-600 text-white hover:bg-brand-700 active:bg-brand-800",
         dark: "bg-ink text-bg hover:opacity-90",
         outline: "border-2 border-ink bg-transparent text-ink hover:bg-surface-soft",
         "outline-accent":

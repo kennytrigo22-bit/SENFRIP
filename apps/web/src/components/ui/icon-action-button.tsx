@@ -15,7 +15,7 @@ const TONE_CLASSES = {
   warning:
     "bg-amber-50 text-amber-700 hover:bg-amber-100 dark:bg-amber-900/20 dark:text-amber-400 dark:hover:bg-amber-900/40",
   success:
-    "bg-green-50 text-success hover:bg-green-100 dark:bg-green-900/20 dark:text-green-400 dark:hover:bg-green-900/40",
+    "bg-brand-50 text-success hover:bg-brand-100 dark:bg-brand-900/30 dark:text-brand-300 dark:hover:bg-brand-900/50",
 } as const;
 
 export interface IconActionButtonProps
