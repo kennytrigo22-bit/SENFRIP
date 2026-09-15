@@ -17,9 +17,10 @@ export function AuthShell({
 }) {
   return (
     <div className="flex min-h-screen w-full bg-bg">
-      {/* Dégradé vert -> orange : reprend la bichromie du logo plutôt qu'un
-          camaïeu de vert, pour que la marque se lise dès l'écran d'entrée. */}
-      <div className="relative hidden w-1/2 flex-col justify-end overflow-hidden bg-gradient-to-br from-brand-800 via-brand-600 to-accent-600 p-12 text-white lg:flex">
+      {/* Dégradé d'orange, du plus sombre à l'orange de marque. Les deux
+          extrémités étaient auparavant la même valeur (`brand-600` et
+          `accent-600` sont identiques), ce qui rendait le dégradé plat. */}
+      <div className="relative hidden w-1/2 flex-col justify-end overflow-hidden bg-gradient-to-br from-brand-800 via-brand-600 to-brand-400 p-12 text-white lg:flex">
         {image ? (
           <>
             {/* Visuel de fond, affiché seulement à partir de `lg` (le

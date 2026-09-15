@@ -4,7 +4,7 @@ import { FormEvent, useState } from "react";
 import Link from "next/link";
 import { Eye, EyeOff, LogIn } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Label, FieldError } from "@/components/ui/input";
+import { Input, Label, FieldError } from "@/components/ui/input";
 import { AuthShell } from "@/components/auth-shell";
 import { GoogleIcon } from "@/components/google-icon";
 import { cn } from "@/lib/utils";
@@ -15,7 +15,7 @@ type Method = "phone" | "email";
 
 export default function ConnexionPage() {
   const [method, setMethod] = useState<Method>("phone");
-  const [phone, setPhone] = useState("");
+  const [phone, setPhone] = useState("+221");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
@@ -27,7 +27,7 @@ export default function ConnexionPage() {
     setError(null);
     setLoading(true);
     try {
-      const identifier = method === "phone" ? `+221${phone.replace(/^0+/, "")}` : email;
+      const identifier = method === "phone" ? phone.trim() : email;
       const result = await apiPublic("/auth/login", {
         method: "POST",
         body: JSON.stringify({ identifier, password }),
@@ -61,61 +61,46 @@ export default function ConnexionPage() {
       image="/marketing/auth-connexion.jpg"
     >
       <div className="rounded-card border border-border bg-surface p-6 shadow-soft">
-        <div className="mb-5 flex border-b border-border">
+        <div className="mb-5 flex gap-1 rounded-full bg-surface-soft p-1">
           <button
             type="button"
             onClick={() => setMethod("phone")}
             className={cn(
-              "flex-1 pb-3 text-center text-sm font-bold transition-colors",
-              method === "phone" ? "border-b-2 border-brand-600 text-brand-600" : "text-muted",
+              "flex-1 rounded-full py-2.5 text-sm font-bold transition-colors",
+              method === "phone" ? "bg-brand-600 text-white" : "text-muted",
             )}
           >
-            Numéro de téléphone
+            Téléphone
           </button>
           <button
             type="button"
             onClick={() => setMethod("email")}
             className={cn(
-              "flex-1 pb-3 text-center text-sm font-bold transition-colors",
-              method === "email" ? "border-b-2 border-brand-600 text-brand-600" : "text-muted",
+              "flex-1 rounded-full py-2.5 text-sm font-bold transition-colors",
+              method === "email" ? "bg-brand-600 text-white" : "text-muted",
             )}
           >
-            E-mail
+            Email
           </button>
         </div>
 
         <form onSubmit={handleSubmit} className="space-y-4">
           {method === "phone" ? (
             <div>
-              <Label htmlFor="phone">Numéro de téléphone</Label>
-              <div className="flex h-12 items-center overflow-hidden rounded-lg border border-border bg-surface-soft focus-within:border-brand-600 focus-within:ring-1 focus-within:ring-brand-600">
-                <span className="flex h-full items-center gap-1.5 border-r border-border px-3 text-sm font-medium text-muted">
-                  🇸🇳 +221
-                </span>
-                <input
-                  id="phone"
-                  type="tel"
-                  inputMode="numeric"
-                  value={phone}
-                  onChange={(e) => setPhone(e.target.value.replace(/[^0-9]/g, ""))}
-                  placeholder="77 123 45 67"
-                  required
-                  className="h-full flex-1 bg-transparent px-3 text-sm text-ink placeholder:text-muted focus:outline-none"
-                />
-              </div>
+              <Label htmlFor="phone">Téléphone</Label>
+              <Input
+                id="phone"
+                type="tel"
+                placeholder="+221771234567"
+                value={phone}
+                onChange={(e) => setPhone(e.target.value)}
+                required
+              />
             </div>
           ) : (
             <div>
-              <Label htmlFor="email">Adresse e-mail</Label>
-              <input
-                id="email"
-                type="email"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                placeholder="vous@email.com"
-                required
-                className="h-12 w-full rounded-lg border border-border bg-surface-soft px-4 text-sm text-ink placeholder:text-muted focus:border-brand-600 focus:outline-none focus:ring-1 focus:ring-brand-600"
-              />
+              <Label htmlFor="email">Email</Label>
+              <Input id="email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} required />
             </div>
           )}
 
@@ -128,20 +113,20 @@ export default function ConnexionPage() {
                 Mot de passe oublié ?
               </Link>
             </div>
-            <div className="relative flex h-12 items-center rounded-lg border border-border bg-surface-soft focus-within:border-brand-600 focus-within:ring-1 focus-within:ring-brand-600">
+            <div className="flex h-12 items-center rounded-full border border-transparent bg-neutral-100 pr-2 focus-within:border-brand-600 focus-within:bg-surface focus-within:ring-2 focus-within:ring-brand-100">
               <input
                 id="password"
                 type={showPassword ? "text" : "password"}
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 required
-                className="h-full flex-1 bg-transparent px-4 text-sm text-ink focus:outline-none"
+                className="h-full flex-1 rounded-full bg-transparent px-5 text-sm text-neutral-900 focus:outline-none"
               />
               <button
                 type="button"
                 onClick={() => setShowPassword((v) => !v)}
                 aria-label={showPassword ? "Masquer le mot de passe" : "Afficher le mot de passe"}
-                className="flex h-full items-center px-3 text-muted hover:text-ink"
+                className="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-full text-muted hover:text-ink"
               >
                 {showPassword ? <EyeOff size={18} strokeWidth={2} /> : <Eye size={18} strokeWidth={2} />}
               </button>

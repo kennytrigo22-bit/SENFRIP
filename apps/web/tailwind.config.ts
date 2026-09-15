@@ -26,48 +26,51 @@ const config: Config = {
         ink: "rgb(var(--color-ink) / <alpha-value>)",
         muted: "rgb(var(--color-muted) / <alpha-value>)",
         border: "rgb(var(--color-border) / <alpha-value>)",
-        // Orange profond du logo — structure et actions principales. La
-        // nuance 600 est choisie pour tenir les DEUX rôles : texte sur fond
-        // clair (5,2:1) et aplat à texte blanc (5,2:1). C'est ce qui permet à
-        // l'orange de remplacer le vert partout sans casser l'accessibilité,
-        // là où l'orange vif seul en serait incapable (2,8:1 dans les deux
-        // sens).
+        // Orange de la marque — `brand.400` EST la couleur du logo (#FE9F02).
+        // Les nuances plus sombres de la même teinte servent au texte et aux
+        // aplats à texte blanc : un orange clair ne peut pas tenir ces rôles
+        // (2,06:1 sur blanc, dans les deux sens), c'est une contrainte
+        // physique et non un choix de goût. La 600 est la nuance pivot :
+        // 5,02:1 en texte sur fond clair ET en aplat sous du blanc.
         brand: {
-          50: "#fff7ed",
-          100: "#ffedd5",
-          200: "#fcd9b6",
-          300: "#fbb974", // texte orange sur fond sombre (10:1)
-          400: "#f78c2a",
-          500: "#e2650a",
-          600: "#c2410c", // couleur principale (CTA, icônes actives, liens)
-          700: "#9a3412",
-          800: "#7c2d12",
-          900: "#5b1f0c",
+          50: "#fff8ec",
+          100: "#ffedcd",
+          200: "#ffdb9b",
+          300: "#ffc55f", // texte orange sur fond sombre (11,9:1)
+          400: "#fe9f02", // ORANGE DE MARQUE — aplats, mises en avant, mot-logo
+          500: "#d97f06",
+          600: "#b45309", // texte, icônes et boutons pleins (5,02:1)
+          700: "#92400e",
+          800: "#78350f",
+          900: "#4a2409",
         },
-        // Orange vif du logo — badges, compteurs, mises en avant. Les états
+        // Même famille, réservée aux mises en avant : badges, compteurs,
+        // boutons « énergie ». Le 500 est l'orange exact du logo. Les états
         // d'erreur gardent leur propre rouge (`danger`), jamais l'accent.
         //
-        // Contraste : le 500 est une couleur d'APLAT (2,8:1 en texte, donc
-        // jamais en texte ni en icône sur fond clair). En texte, utiliser 600
-        // sur fond clair et 400 sur fond sombre. Sur un aplat orange vif, le
-        // texte doit être `brand-900` (4,6:1), jamais blanc (2,8:1).
+        // Contraste : le 500 est une couleur d'APLAT, jamais de texte ni
+        // d'icône sur fond clair. Sur un aplat orange, le texte est
+        // `brand-900` (6,6:1) et jamais blanc (2,1:1).
         accent: {
-          50: "#fff7ed",
-          100: "#ffedd5",
-          400: "#ff9a3d", // texte orange sur fond sombre (7,9:1)
-          500: "#f97316", // orange vif du logo — aplats uniquement
-          600: "#c2410c", // texte et icônes orange sur fond clair (5,2:1)
-          700: "#9a3412", // variante plus contrastée (6,9:1)
+          50: "#fff8ec",
+          100: "#ffedcd",
+          400: "#ffbe5c", // texte orange sur fond sombre (10,1:1)
+          500: "#fe9f02", // ORANGE DE MARQUE — aplats uniquement
+          600: "#b45309", // texte et icônes sur fond clair (5,02:1)
+          700: "#92400e", // sur fond teinté clair (6,2:1)
         },
-        // Vert forêt du logo — volontairement rare : mot-logo et états de
-        // succès/validation uniquement.
+        // Vert de la marque (#0B3C28) — volontairement rare : mot-logo et
+        // états de succès/validation uniquement. Le 200 est la déclinaison
+        // claire utilisée quand le mot-logo est posé sur un fond sombre, pour
+        // que la bichromie du logo tienne partout au lieu de virer au blanc.
         leaf: {
           50: "#eaf3ee",
-          100: "#cde4d7",
-          300: "#63a785", // vert lisible sur fond sombre
-          500: "#1a5c40",
-          600: "#14432f", // vert du logo
-          700: "#0f3324",
+          100: "#cbe3d7",
+          200: "#9ad4b8",
+          300: "#5fa284",
+          500: "#14563a",
+          600: "#0b3c28", // VERT DE MARQUE
+          700: "#07291b",
         },
         // Conservé pour compat (badges/anciens usages) — alias sur les tokens
         // sémantiques ci-dessus plutôt qu'une palette figée.
@@ -85,7 +88,7 @@ const config: Config = {
         },
         // Le vert de succès s'aligne sur celui du logo plutôt que sur un
         // vert générique : c'est l'un des rares endroits où le vert parle.
-        success: "#1a5c40",
+        success: "#14563a",
         warning: "#f79009",
         danger: "#f04438",
       },
@@ -99,7 +102,7 @@ const config: Config = {
       boxShadow: {
         soft: "0 2px 4px rgb(0 0 0 / 0.05)",
         // Halo orange au survol des cartes — l'énergie de la marque.
-        pop: "0 12px 32px -8px rgb(249 115 22 / 0.3)",
+        pop: "0 12px 32px -8px rgb(254 159 2 / 0.35)",
       },
       keyframes: {
         float: {

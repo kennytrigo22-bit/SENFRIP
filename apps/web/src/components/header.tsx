@@ -92,22 +92,28 @@ export function Header({ isAuthenticated }: { isAuthenticated: boolean }) {
       </nav>
 
       {/* Barre desktop (>= lg) — menu complet en haut, pas de barre du bas */}
-      <nav className="mx-auto hidden h-20 max-w-7xl items-center justify-between gap-6 px-8 lg:flex">
-        <Link href="/" className="w-1/4 flex-shrink-0">
+      {/* Largeurs intrinsèques et non plus des fractions fixes (1/4 - 2/4 -
+          1/4) : la colonne de droite porte trois entrées de menu plus quatre
+          boutons ronds, bien plus que le quart qu'on lui allouait. Elle
+          débordait donc sur la barre de recherche, « Accueil » venant se
+          superposer à celle-ci. Ici, seule la recherche est élastique
+          (`min-w-0 flex-1`) ; logo et actions gardent leur taille réelle. */}
+      <nav className="mx-auto hidden h-20 max-w-7xl items-center gap-6 px-8 lg:flex">
+        <Link href="/" className="flex-shrink-0">
           <Logo className="text-2xl font-bold" />
         </Link>
 
-        <div className="flex w-2/4 justify-center">
+        <div className="flex min-w-0 flex-1 justify-center">
           <Link
             href="/"
-            className="flex h-12 w-full max-w-lg items-center gap-2 rounded-full border border-border bg-surface-soft px-4 text-sm text-muted transition-colors hover:text-ink"
+            className="flex h-11 w-full max-w-md items-center gap-2 truncate rounded-full border border-border bg-surface-soft px-4 text-sm text-muted transition-colors hover:text-ink"
           >
-            <Search size={18} strokeWidth={2} />
-            Rechercher des articles, des marques...
+            <Search size={18} strokeWidth={2} className="flex-shrink-0" />
+            <span className="truncate">Rechercher des articles, des marques...</span>
           </Link>
         </div>
 
-        <div className="flex w-1/4 items-center justify-end gap-5">
+        <div className="flex flex-shrink-0 items-center justify-end gap-4">
           {DESKTOP_NAV_ITEMS.map(({ href, label, icon: Icon }) => {
             const active = href === "/" ? pathname === "/" : pathname.startsWith(href);
             return (

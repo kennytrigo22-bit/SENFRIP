@@ -1,12 +1,20 @@
 import { cn } from "@/lib/utils";
 
-// Mot-logo KatiKati : premier « Kati » en orange, second en vert forêt. La
-// bichromie du logo est conservée, mais l'orange passe devant — c'est la
-// couleur dominante de l'application, et le vert n'apparaît plus qu'ici et
-// sur les états de succès. Centralisé ici pour que l'en-tête, le pied de page, les écrans
-// d'authentification et l'écran de chargement restent rigoureusement
-// identiques. Sur fond sombre ou coloré, `onDark` passe le premier « Kati »
-// en blanc pour rester lisible.
+// Mot-logo KatiKati : premier « Kati » en VERT, second en ORANGE — c'est
+// l'ordre du logo (apps/web/public/logo-katikati.png), et il ne change nulle
+// part. Centralisé ici pour que l'en-tête, le pied de page, les écrans
+// d'authentification et l'écran de chargement soient rigoureusement
+// identiques.
+//
+// Sur fond sombre, seule la NUANCE du vert s'éclaircit (le vert de marque y
+// serait illisible) : la bichromie est conservée. La version précédente
+// basculait ce premier « Kati » en blanc, ce qui donnait un mot-logo
+// différent selon l'écran.
+//
+// L'orange de marque n'atteint que 2,06:1 sur blanc, mais le nom de marque
+// relève de l'exception « logotype » des WCAG — il doit rester la couleur du
+// logo. Cette dispense ne vaut que pour le mot-logo, jamais pour du texte
+// d'interface.
 export function BrandWordmark({
   className,
   onDark = false,
@@ -16,11 +24,8 @@ export function BrandWordmark({
 }) {
   return (
     <span className={cn("font-heading tracking-tight", className)}>
-      {/* Sur fond clair l'orange vif tombe à 2,8:1, sous le seuil WCAG des
-          grands textes (3:1) — d'où la nuance 600 ici, et la 400 plus
-          lumineuse sur fond sombre. */}
-      <span className={onDark ? "text-white" : "text-brand-600 dark:text-brand-300"}>Kati</span>
-      <span className={onDark ? "text-leaf-300" : "text-leaf-600 dark:text-leaf-300"}>Kati</span>
+      <span className={onDark ? "text-leaf-200" : "text-leaf-600 dark:text-leaf-200"}>Kati</span>
+      <span className="text-accent-500">Kati</span>
     </span>
   );
 }
