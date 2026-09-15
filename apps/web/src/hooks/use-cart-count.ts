@@ -33,14 +33,18 @@ export function useCartCount() {
   // écoutes, le badge ne bougerait qu'au changement de page. `storage` couvre
   // en prime le cas de deux onglets ouverts.
   useEffect(() => {
-    const onGuestChange = () => setCount(guestCartCount());
-    window.addEventListener(GUEST_CART_EVENT, onGuestChange);
-    window.addEventListener("storage", onGuestChange);
+    // `refresh` et non une lecture directe du panier local : l'événement est
+    // émis pour les deux cas, et seul un aller-retour API donne le bon total
+    // à un compte connecté.
+    window.addEventListener(GUEST_CART_EVENT, refresh);
+    // Deuxième onglet ouvert : `storage` ne concerne que le panier local.
+    const onStorage = () => setCount(guestCartCount());
+    window.addEventListener("storage", onStorage);
     return () => {
-      window.removeEventListener(GUEST_CART_EVENT, onGuestChange);
-      window.removeEventListener("storage", onGuestChange);
+      window.removeEventListener(GUEST_CART_EVENT, refresh);
+      window.removeEventListener("storage", onStorage);
     };
-  }, []);
+  }, [refresh]);
 
   return count;
 }

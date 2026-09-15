@@ -18,6 +18,15 @@ const STORAGE_KEY = "katikati_guest_cart";
 // entre onglets via l'événement `storage`.
 export const GUEST_CART_EVENT = "katikati:guest-cart";
 
+// À émettre après TOUT ajout au panier, local ou serveur. Sans elle, un ajout
+// depuis une carte ne provoquant aucune navigation, le compteur de l'en-tête
+// restait figé jusqu'au changement de page — on venait d'ajouter un article et
+// le panier affichait encore l'ancien total.
+export function notifyCartChanged() {
+  if (typeof window === "undefined") return;
+  window.dispatchEvent(new CustomEvent(GUEST_CART_EVENT));
+}
+
 export interface GuestCartItem {
   articleId: string;
   quantity: number;

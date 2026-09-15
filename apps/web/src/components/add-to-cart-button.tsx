@@ -7,7 +7,7 @@ import { ShoppingCart, Package } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Alert } from "@/components/ui/alert";
 import { apiProxy, ApiError } from "@/lib/api";
-import { addGuestItem } from "@/lib/guest-cart";
+import { addGuestItem, notifyCartChanged } from "@/lib/guest-cart";
 import { trackEvent } from "@/lib/analytics";
 
 // Trois temps, joués DANS le bouton parce qu'il est assez large pour les
@@ -76,6 +76,7 @@ export function AddToCartButton({ articleId }: { articleId: string }) {
     }
 
     trackEvent("add_to_cart", window.location.pathname);
+    notifyCartChanged();
     setLoading(false);
     setAnimating(true);
     router.refresh();

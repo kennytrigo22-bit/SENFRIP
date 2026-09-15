@@ -89,6 +89,11 @@ const config: Config = {
           700: "#b42318", // texte d'avertissement sur fond clair (6,6:1)
         },
         danger: "#f04438",
+        // Pastilles de comptage (panier, messages, notifications). Un rouge à
+        // part et non `danger` : celui-ci ne tient que 3,8:1 sous du blanc,
+        // insuffisant pour du 10 px gras. Un ton propre évite aussi de faire
+        // passer « 3 messages » pour une erreur dans le code.
+        notify: "#d92d20",
       },
       fontFamily: {
         sans: ["var(--font-sans)", "system-ui", "sans-serif"],

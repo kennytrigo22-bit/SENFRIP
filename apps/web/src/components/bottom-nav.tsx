@@ -2,7 +2,7 @@
 
 import Link, { useLinkStatus } from "next/link";
 import { usePathname } from "next/navigation";
-import { motion, AnimatePresence } from "framer-motion";
+import { motion } from "framer-motion";
 import {
   Home,
   CirclePlus,
@@ -13,7 +13,6 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { Spinner } from "@/components/ui/spinner";
-import { useCartCount } from "@/hooks/use-cart-count";
 import { cn } from "@/lib/utils";
 import { AUTH_PREFIXES, BACK_OFFICE_PREFIXES } from "@/lib/route-groups";
 
@@ -35,29 +34,29 @@ interface NavItem {
   emphasized?: boolean;
 }
 
-// Cinq entrées, dont la deuxième dépend de la session : le chat n'existe pas
-// pour un visiteur anonyme, qui se voit proposer le catalogue à la place.
-// « Profil » le renvoie à la connexion plutôt que vers un tableau de bord
-// qu'il ne peut pas ouvrir.
+// Cinq entrées, dont seule la dernière dépend de la session.
 //
-// « Vendre » est mis en avant avec l'orange EXACT de la marque (500) et
-// non sa nuance sombre : c'est la couleur du logo, elle doit être
-// reconnaissable. Le seuil de 3:1 des éléments non textuels ne s'applique
-// pas ici — l'icône est doublée de son libellé « Vendre » en texte
-// contrasté juste en dessous, qui porte à lui seul l'information.
+// Le panier n'est PAS ici : il vit déjà dans l'en-tête, visible sur tous les
+// écrans. Le doubler en bas coûtait une place sur cinq pour ne rien ajouter —
+// le chat la prend. Le catalogue reste à la même place connecté ou non, pour
+// que la barre ne se réorganise pas sous les doigts d'une visite à l'autre.
 //
-// « Catalogue » a sa propre page (/catalogue) : un aiguillage rayons +
-// boutiques, sans aucun produit. Pointer vers `/` aurait donné deux entrées
-// de menu vers la même vue — et la pastille d'onglet actif serait restée
-// sur « Accueil », puisque c'est bien le chemin `/` qui aurait été affiché.
+// « Chat » et « Profil » mènent à la connexion pour un visiteur anonyme
+// plutôt que vers une page qu'il ne peut pas ouvrir.
+//
+// « Vendre » est mis en avant avec l'orange EXACT du logo (500) et non sa
+// nuance sombre : c'est la couleur de la marque, elle doit être
+// reconnaissable. Le seuil de 3:1 des éléments non textuels ne s'applique pas
+// ici — l'icône est doublée de son libellé « Vendre » en texte contrasté juste
+// en dessous, qui porte à lui seul l'information.
 function items(isAuthenticated: boolean): NavItem[] {
   return [
     { href: "/", label: "Accueil", icon: Home },
+    { href: "/catalogue", label: "Catalogue", icon: LayoutGrid },
+    { href: "/vendeur/publier", label: "Vendre", icon: CirclePlus, emphasized: true },
     isAuthenticated
       ? { href: "/messages", label: "Chat", icon: MessageCircle }
-      : { href: "/catalogue", label: "Catalogue", icon: LayoutGrid },
-    { href: "/vendeur/publier", label: "Vendre", icon: CirclePlus, emphasized: true },
-    { href: "/panier", label: "Panier", icon: ShoppingBag },
+      : { href: "/connexion", label: "Chat", icon: MessageCircle },
     isAuthenticated
       ? { href: "/dashboard", label: "Profil", icon: User }
       : { href: "/connexion", label: "Profil", icon: User },
@@ -66,10 +65,6 @@ function items(isAuthenticated: boolean): NavItem[] {
 
 export function BottomNav({ isAuthenticated }: { isAuthenticated: boolean }) {
   const pathname = usePathname();
-  // Même source que l'en-tête : le hook gère seul le panier serveur et le
-  // panier local, au lieu de dupliquer ici un appel qui ne connaîtrait que le
-  // premier.
-  const cartCount = useCartCount();
 
   if (HIDDEN_PREFIXES.some((prefix) => pathname.startsWith(prefix))) return null;
 
@@ -82,7 +77,6 @@ export function BottomNav({ isAuthenticated }: { isAuthenticated: boolean }) {
             <Link
               key={href}
               href={href}
-              {...(href === "/panier" ? { "data-cart-target": true } : {})}
               className="relative flex min-w-0 flex-col items-center gap-0.5 px-0.5 py-1"
               aria-label={label}
               aria-current={active ? "page" : undefined}
@@ -118,20 +112,6 @@ export function BottomNav({ isAuthenticated }: { isAuthenticated: boolean }) {
                           : "text-muted",
                     )}
                   />
-                  <AnimatePresence>
-                    {href === "/panier" && cartCount > 0 && (
-                      <motion.span
-                        key={cartCount}
-                        initial={{ scale: 0 }}
-                        animate={{ scale: 1 }}
-                        exit={{ scale: 0 }}
-                        transition={{ type: "spring", stiffness: 500, damping: 20 }}
-                        className="absolute -right-2 -top-1.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-accent-500 px-1 text-[10px] font-bold text-brand-900"
-                      >
-                        {cartCount}
-                      </motion.span>
-                    )}
-                  </AnimatePresence>
                 </span>
                 <span
                   className={cn(

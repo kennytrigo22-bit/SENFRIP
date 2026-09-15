@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { Plus, Check } from "lucide-react";
 import { Spinner } from "@/components/ui/spinner";
 import { apiProxy, ApiError } from "@/lib/api";
-import { addGuestItem } from "@/lib/guest-cart";
+import { addGuestItem, notifyCartChanged } from "@/lib/guest-cart";
 import { flyToCart } from "@/lib/fly-to-cart";
 import { trackEvent } from "@/lib/analytics";
 
@@ -52,6 +52,7 @@ export function AddToCartIconButton({
     }
 
     trackEvent("add_to_cart", window.location.pathname);
+    notifyCartChanged();
     void flyToCart(image ?? null);
     setState("added");
     // Le panier serveur est relu au changement de page ; on rafraîchit pour que

@@ -62,25 +62,37 @@ export function Header({ isAuthenticated }: { isAuthenticated: boolean }) {
         <Link href="/">
           <Logo className="text-xl font-bold" />
         </Link>
+        {/* Chat et Profil ne sont PAS repris ici : ils occupent déjà deux des
+            cinq entrées de la barre du bas, à portée de pouce. Les dupliquer en
+            haut de l'écran encombrait la seule barre où la place manque
+            vraiment. Restent ce que la barre du bas ne porte pas : le thème,
+            les notifications et le panier. */}
         <div className="flex items-center gap-2">
           <ThemeToggle />
-          {/* Messagerie, notifications et profil n'ont de sens que pour une
-              session ouverte : un visiteur anonyme n'y trouverait que des
-              pages qui le renvoient à la connexion. On lui propose donc
-              directement l'entrée qui lui manque. */}
-          {isAuthenticated && <MessagesBell />}
           {isAuthenticated && <NotificationBell />}
           <Link
             href="/panier"
             aria-label="Panier"
             data-cart-target
-            className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-full bg-surface-soft text-ink"
+            className="relative flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-full bg-surface-soft text-ink"
           >
             <ShoppingBag size={20} strokeWidth={2} />
+            <AnimatePresence>
+              {cartCount > 0 && (
+                <motion.span
+                  key={cartCount}
+                  initial={{ scale: 0 }}
+                  animate={{ scale: 1 }}
+                  exit={{ scale: 0 }}
+                  transition={{ type: "spring", stiffness: 500, damping: 20 }}
+                  className="absolute -right-1 -top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-notify px-1 text-[10px] font-bold text-white"
+                >
+                  {cartCount}
+                </motion.span>
+              )}
+            </AnimatePresence>
           </Link>
-          {isAuthenticated ? (
-            <ProfileAvatar size={36} />
-          ) : (
+          {!isAuthenticated && (
             <Link
               href="/connexion"
               aria-label="Se connecter"
@@ -136,7 +148,7 @@ export function Header({ isAuthenticated }: { isAuthenticated: boolean }) {
                         initial={{ scale: 0 }}
                         animate={{ scale: 1 }}
                         exit={{ scale: 0 }}
-                        className="absolute -right-2 -top-2 flex h-4 min-w-4 items-center justify-center rounded-full bg-accent-500 px-1 text-[10px] font-bold text-brand-900"
+                        className="absolute -right-2 -top-2 flex h-4 min-w-4 items-center justify-center rounded-full bg-notify px-1 text-[10px] font-bold text-white"
                       >
                         {cartCount}
                       </motion.span>
