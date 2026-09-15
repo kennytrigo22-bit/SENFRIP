@@ -76,7 +76,18 @@ const config: Config = {
         // Le succès s'aligne sur le vert du logo plutôt que sur un vert
         // générique.
         success: "#14563a",
-        warning: "#f79009",
+        // Les avertissements passent au rouge. L'ambre precedent etait devenu
+        // presque indiscernable de l'orange de la marque, et un avertissement
+        // qui ressemble a un element d'interface ordinaire n'avertit plus.
+        // Le ton est volontairement plus SOMBRE que `danger` : l'avertissement
+        // previent, l'erreur constate — les deux doivent rester distinguables.
+        warning: {
+          50: "#fef3f2",
+          100: "#fee4e2",
+          300: "#f97066", // avertissement sur fond sombre
+          600: "#d92d20",
+          700: "#b42318", // texte d'avertissement sur fond clair (6,6:1)
+        },
         danger: "#f04438",
       },
       fontFamily: {

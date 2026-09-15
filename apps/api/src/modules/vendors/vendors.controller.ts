@@ -10,6 +10,14 @@ import { CurrentUser, AuthenticatedUser } from "../../common/decorators/current-
 export class VendorsController {
   constructor(private readonly vendorsService: VendorsService) {}
 
+  // Déclaré AVANT `:sellerId`, sinon Nest ferait correspondre la racine à la
+  // route paramétrée et l'annuaire n'existerait jamais.
+  @UseGuards(OptionalJwtAuthGuard)
+  @Get()
+  list(@CurrentUser() user?: AuthenticatedUser) {
+    return this.vendorsService.list(user?.id);
+  }
+
   @UseGuards(OptionalJwtAuthGuard)
   @Get(":sellerId")
   getProfile(@Param("sellerId") sellerId: string, @CurrentUser() user?: AuthenticatedUser) {

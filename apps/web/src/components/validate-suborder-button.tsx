@@ -47,7 +47,7 @@ export function ValidateSubOrderButton({
   }
 
   return (
-    <div className="mt-2 rounded-lg bg-amber-50 p-3">
+    <div className="mt-2 rounded-lg bg-warning-50 p-3">
       <p className="text-xs text-neutral-600">
         Signalez un problème dans les 2h suivant la réception, sans quoi l&apos;article est
         automatiquement considéré conforme. {formatRemaining(remaining)}.

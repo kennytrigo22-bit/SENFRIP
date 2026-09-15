@@ -161,7 +161,7 @@ export default function AdminOrderDetailPage() {
         </Alert>
       )}
       {hasDispute && (
-        <div className="mb-4 rounded-2xl bg-amber-50 p-3 text-sm text-amber-800 dark:bg-amber-900/20 dark:text-amber-300">
+        <div className="mb-4 rounded-2xl bg-warning-50 p-3 text-sm text-warning-700 dark:bg-warning-700/20 dark:text-warning-300">
           Un litige est en cours sur cette commande.{" "}
           <Link href="/admin/litiges" className="font-semibold underline">
             Traiter dans Litiges →

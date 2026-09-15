@@ -306,8 +306,8 @@ export default function AdminUserDetailPage() {
         </div>
 
         {user.vendorProfile?.suspendedUntil && new Date(user.vendorProfile.suspendedUntil) > new Date() && (
-          <div className="mt-4 rounded-2xl bg-amber-50 p-3 dark:bg-amber-900/20">
-            <p className="text-sm text-amber-800 dark:text-amber-300">
+          <div className="mt-4 rounded-2xl bg-warning-50 p-3 dark:bg-warning-700/20">
+            <p className="text-sm text-warning-700 dark:text-warning-300">
               Profil vendeur suspendu jusqu&apos;au{" "}
               {new Date(user.vendorProfile.suspendedUntil).toLocaleDateString("fr-FR")} (sanction §7.7, distincte
               du statut de compte ci-dessus).

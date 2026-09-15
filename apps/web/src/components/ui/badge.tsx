@@ -11,7 +11,7 @@ const badgeVariants = cva(
         brand: "bg-brand-100 text-brand-700",
         accent: "bg-accent-100 text-accent-700",
         success: "bg-brand-100 text-brand-700",
-        warning: "bg-amber-100 text-amber-700",
+        warning: "bg-warning-100 text-warning-700",
         danger: "bg-red-100 text-red-700",
       },
     },

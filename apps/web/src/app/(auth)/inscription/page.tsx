@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Input, Label, FieldError } from "@/components/ui/input";
 import { Alert } from "@/components/ui/alert";
 import { AuthShell } from "@/components/auth-shell";
+import { PhoneField } from "@/components/phone-field";
 import { GoogleIcon } from "@/components/google-icon";
 import { cn } from "@/lib/utils";
 import { apiPublic, ApiError } from "@/lib/api";
@@ -126,14 +127,7 @@ export default function InscriptionPage() {
           {method === "phone" ? (
             <div>
               <Label htmlFor="phone">Téléphone</Label>
-              <Input
-                id="phone"
-                type="tel"
-                placeholder="+221771234567"
-                value={phone}
-                onChange={(e) => setPhone(e.target.value)}
-                required
-              />
+              <PhoneField id="phone" value={phone} onChange={setPhone} required />
             </div>
           ) : (
             <div>

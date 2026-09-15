@@ -13,7 +13,7 @@ const TONE_CLASSES = {
   neutral: "bg-surface-soft text-ink hover:bg-border/60",
   danger: "bg-red-50 text-danger hover:bg-red-100 dark:bg-red-900/20 dark:text-red-400 dark:hover:bg-red-900/40",
   warning:
-    "bg-amber-50 text-amber-700 hover:bg-amber-100 dark:bg-amber-900/20 dark:text-amber-400 dark:hover:bg-amber-900/40",
+    "bg-warning-50 text-warning-700 hover:bg-warning-100 dark:bg-warning-700/20 dark:text-warning-300 dark:hover:bg-warning-700/35",
   success:
     "bg-brand-50 text-success hover:bg-brand-100 dark:bg-brand-900/30 dark:text-brand-300 dark:hover:bg-brand-900/50",
 } as const;

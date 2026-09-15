@@ -107,8 +107,8 @@ export default async function SellerDashboardPage() {
         </Card>
       )}
       {!stats?.bannedAt && stats?.suspendedUntil && new Date(stats.suspendedUntil) > new Date() && (
-        <Card className="mb-4 bg-amber-50">
-          <p className="text-sm font-semibold text-amber-700">
+        <Card className="mb-4 bg-warning-50">
+          <p className="text-sm font-semibold text-warning-700">
             Compte suspendu jusqu&apos;au {new Date(stats.suspendedUntil).toLocaleString("fr-FR")}.
           </p>
         </Card>

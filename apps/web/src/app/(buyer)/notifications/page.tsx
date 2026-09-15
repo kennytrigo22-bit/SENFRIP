@@ -48,7 +48,7 @@ const CATEGORY_STYLE: { match: (t: string) => boolean; icon: LucideIcon; tone: s
   {
     match: (t) => t.startsWith("ticket_"),
     icon: LifeBuoy,
-    tone: "bg-amber-50 text-amber-600 dark:bg-amber-900/20 dark:text-amber-400",
+    tone: "bg-warning-50 text-warning-700 dark:bg-warning-700/20 dark:text-warning-300",
   },
   {
     match: (t) => t.startsWith("vendor_") || t === "sub_order_to_deposit" || t.startsWith("sub_order_"),

@@ -41,21 +41,22 @@ interface NavItem {
 // « Profil » le renvoie à la connexion plutôt que vers un tableau de bord
 // qu'il ne peut pas ouvrir.
 //
-// « Vendre » est mis en avant en orange : c'est l'action génératrice de
-// valeur. La nuance 600 et non 500 parce qu'il s'agit d'une icône sur fond
-// clair — le 500 n'y atteint que 2,1:1, sous le seuil de 3:1 des éléments
-// non textuels.
+// « Vendre » est mis en avant avec l'orange EXACT de la marque (500) et
+// non sa nuance sombre : c'est la couleur du logo, elle doit être
+// reconnaissable. Le seuil de 3:1 des éléments non textuels ne s'applique
+// pas ici — l'icône est doublée de son libellé « Vendre » en texte
+// contrasté juste en dessous, qui porte à lui seul l'information.
 //
-// Le catalogue pointe vers `/?sort=recent` et non `/` : la page d'accueil
-// masque son en-tête marketing dès qu'un paramètre de recherche est présent,
-// ce qui donne bien la grille d'articles seule — et évite deux entrées de
-// menu vers exactement la même vue.
+// « Catalogue » a sa propre page (/catalogue) : un aiguillage rayons +
+// boutiques, sans aucun produit. Pointer vers `/` aurait donné deux entrées
+// de menu vers la même vue — et la pastille d'onglet actif serait restée
+// sur « Accueil », puisque c'est bien le chemin `/` qui aurait été affiché.
 function items(isAuthenticated: boolean): NavItem[] {
   return [
     { href: "/", label: "Accueil", icon: Home },
     isAuthenticated
       ? { href: "/messages", label: "Chat", icon: MessageCircle }
-      : { href: "/?sort=recent", label: "Catalogue", icon: LayoutGrid },
+      : { href: "/catalogue", label: "Catalogue", icon: LayoutGrid },
     { href: "/vendeur/publier", label: "Vendre", icon: CirclePlus, emphasized: true },
     { href: "/panier", label: "Panier", icon: ShoppingBag },
     isAuthenticated
@@ -89,11 +90,18 @@ export function BottomNav({ isAuthenticated }: { isAuthenticated: boolean }) {
               aria-label={label}
               aria-current={active ? "page" : undefined}
             >
+              {/* `layoutId` partagé : la pastille ne disparaît pas d'un onglet
+                  pour réapparaître sur l'autre, elle GLISSE de l'un à l'autre.
+                  `initial`/`animate` ajoutent une éclosion quand elle entre en
+                  scène (premier rendu, ou retour depuis une page où aucun
+                  onglet n'est actif). */}
               {active && (
                 <motion.span
                   layoutId="bottom-nav-pill"
-                  className="absolute inset-0 rounded-full bg-brand-600"
-                  transition={{ type: "spring", stiffness: 500, damping: 32 }}
+                  initial={{ scale: 0.6, opacity: 0 }}
+                  animate={{ scale: 1, opacity: 1 }}
+                  className="absolute inset-0 rounded-full bg-accent-500"
+                  transition={{ type: "spring", stiffness: 480, damping: 30 }}
                 />
               )}
               <motion.span
@@ -106,7 +114,11 @@ export function BottomNav({ isAuthenticated }: { isAuthenticated: boolean }) {
                     size={emphasized ? 24 : 20}
                     className={cn(
                       "transition-colors",
-                      active ? "text-white" : emphasized ? "text-accent-600" : "text-muted",
+                      active
+                        ? "text-brand-900"
+                        : emphasized
+                          ? "text-accent-500"
+                          : "text-muted",
                     )}
                   />
                   <AnimatePresence>
@@ -127,7 +139,7 @@ export function BottomNav({ isAuthenticated }: { isAuthenticated: boolean }) {
                 <span
                   className={cn(
                     "text-[10px] font-bold tracking-wide transition-colors",
-                    active ? "text-white" : "text-muted",
+                    active ? "text-brand-900" : "text-muted",
                   )}
                 >
                   {label}
