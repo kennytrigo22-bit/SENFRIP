@@ -8,9 +8,10 @@ import { BrandsModule } from "../brands/brands.module";
 import { SizeOptionsModule } from "../size-options/size-options.module";
 import { BlocksModule } from "../blocks/blocks.module";
 import { SavedSearchesModule } from "../saved-searches/saved-searches.module";
+import { StorageModule } from "../../storage/storage.module";
 
 @Module({
-  imports: [AgreementsModule, GradesModule, BrandsModule, SizeOptionsModule, BlocksModule, SavedSearchesModule],
+  imports: [AgreementsModule, GradesModule, BrandsModule, SizeOptionsModule, BlocksModule, SavedSearchesModule, StorageModule],
   controllers: [ArticlesController, ArticlesModerationController],
   providers: [ArticlesService],
   exports: [ArticlesService],

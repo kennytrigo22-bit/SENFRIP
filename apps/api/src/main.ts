@@ -31,8 +31,15 @@ async function bootstrap() {
   // Uniquement pour le cookie d'état OAuth Google (anti-CSRF) — l'API reste
   // stateless pour le reste (Bearer JWT), aucune session n'est créée ici.
   app.use(cookieParser());
+  const corsOrigins: (string | RegExp)[] = [
+    config.get<string>("webAppUrl")!,
+  ];
+  const tunnelOrigin = config.get<string>("TUNNEL_WEB_URL");
+  if (tunnelOrigin) corsOrigins.push(tunnelOrigin);
+  corsOrigins.push(/\.trycloudflare\.com$/);
+
   app.enableCors({
-    origin: config.get<string>("webAppUrl"),
+    origin: corsOrigins,
     credentials: true,
   });
   app.useGlobalPipes(

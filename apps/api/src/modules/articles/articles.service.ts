@@ -18,6 +18,7 @@ import { BrandsService } from "../brands/brands.service";
 import { SizeOptionsService } from "../size-options/size-options.service";
 import { BlocksService } from "../blocks/blocks.service";
 import { SavedSearchesService } from "../saved-searches/saved-searches.service";
+import { StorageService } from "../../storage/storage.service";
 import { buildArticleWhereClause } from "../../common/utils/article-where";
 import { CreateArticleDto } from "./dto/create-article.dto";
 import { UpdateArticleDto } from "./dto/update-article.dto";
@@ -54,7 +55,18 @@ export class ArticlesService {
     private readonly sizeOptionsService: SizeOptionsService,
     private readonly blocksService: BlocksService,
     private readonly savedSearchesService: SavedSearchesService,
+    private readonly storage: StorageService,
   ) {}
+
+  private rewritePhotoUrls<T extends { photos: { url: string }[] }>(item: T): T {
+    item.photos.forEach((p) => { p.url = this.storage.rewriteUrl(p.url); });
+    return item;
+  }
+
+  private rewritePhotoUrlsMany<T extends { photos: { url: string }[] }>(items: T[]): T[] {
+    items.forEach((item) => this.rewritePhotoUrls(item));
+    return items;
+  }
 
   // Le grade doit être universel (categoryId null) ou scopé à cette
   // catégorie / l'un de ses ancêtres — sinon un vêtement pourrait se voir
@@ -247,6 +259,7 @@ export class ArticlesService {
       this.prisma.article.count({ where }),
     ]);
 
+    this.rewritePhotoUrlsMany(items);
     return { items, total, page, pageSize, totalPages: Math.ceil(total / pageSize) };
   }
 
@@ -266,15 +279,16 @@ export class ArticlesService {
     this.prisma.article
       .update({ where: { id }, data: { viewCount: { increment: 1 } } })
       .catch(() => undefined);
-    return article;
+    return this.rewritePhotoUrls(article);
   }
 
-  findMine(sellerId: string) {
-    return this.prisma.article.findMany({
+  async findMine(sellerId: string) {
+    const items = await this.prisma.article.findMany({
       where: { sellerId },
       orderBy: { createdAt: "desc" },
       include: { photos: { orderBy: { sortOrder: "asc" }, take: 1 }, category: true, grade: true },
     });
+    return this.rewritePhotoUrlsMany(items);
   }
 
   async update(sellerId: string, id: string, dto: UpdateArticleDto) {

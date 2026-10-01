@@ -12,6 +12,10 @@ import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
 // c'est leur usage prévu (fiches produit, profils visibles de tous).
 const PRIVATE_KEY_PREFIXES = ["disputes/", "tickets/", "voice-notes/"];
 const PRESIGNED_URL_TTL_SECONDS = 15 * 60;
+const LEGACY_BASE_URLS = [
+  "http://127.0.0.1:9000/katikati-photos",
+  "http://localhost:9000/katikati-photos",
+];
 
 // Abstraction de stockage objet S3-compatible : MinIO en local, branchable sur
 // un vrai provider (AWS S3, Cloudflare R2, DigitalOcean Spaces...) en prod via
@@ -87,9 +91,20 @@ export class StorageService {
   // Si l'URL pointe vers un préfixe privé, retourne une URL pré-signée
   // temporaire à la place de l'URL publique stockée ; sinon la renvoie telle
   // quelle (photos d'articles/avatars, publiques par conception).
+  rewriteUrl(url: string): string {
+    if (url.startsWith(`${this.publicBaseUrl}/`)) return url;
+    for (const legacy of LEGACY_BASE_URLS) {
+      if (url.startsWith(`${legacy}/`)) {
+        return `${this.publicBaseUrl}/${url.slice(legacy.length + 1)}`;
+      }
+    }
+    return url;
+  }
+
   async toAccessibleUrl(url: string): Promise<string> {
-    const key = this.keyFromUrl(url);
-    if (!key || !this.isPrivateKey(key)) return url;
+    const rewritten = this.rewriteUrl(url);
+    const key = this.keyFromUrl(rewritten);
+    if (!key || !this.isPrivateKey(key)) return rewritten;
     return this.getPresignedUrl(key);
   }
 }
