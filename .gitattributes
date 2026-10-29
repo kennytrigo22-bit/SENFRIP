@@ -1,0 +1,4 @@
+# Scripts exécutés sur le VPS Linux : un retour chariot Windows (CRLF) les
+# casse ("$'\r': command not found").
+*.sh text eol=lf
+deploy/Caddyfile text eol=lf

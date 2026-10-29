@@ -25,7 +25,9 @@ services:
   redis:
     image: redis:7-alpine
     restart: unless-stopped
-    command: ["redis-server", "--requirepass", "${REDIS_PASSWORD:?REDIS_PASSWORD requis}"]
+    # noeviction : BullMQ exige que Redis ne supprime jamais de clés de file ;
+    # le plafond protège quand même les 4 Go du VPS.
+    command: ["redis-server", "--requirepass", "${REDIS_PASSWORD:?REDIS_PASSWORD requis}", "--maxmemory", "256mb", "--maxmemory-policy", "noeviction"]
     volumes:
       - redis-data:/data
     healthcheck:
@@ -50,9 +52,8 @@ services:
       timeout: 5s
       retries: 10
     networks: [internal]
-    # Le bucket doit être servi publiquement en lecture par un CDN/reverse
-    # proxy devant MinIO (ou remplacé par un vrai bucket S3) — non exposé
-    # directement à l'hôte ici.
+    # Servi publiquement en lecture seule par Caddy sur media.<domaine>
+    # (voir deploy/Caddyfile) — jamais exposé directement à l'hôte.
 
   minio-init:
     image: minio/mc:latest
@@ -119,9 +120,9 @@ services:
       SMTP_USER: ${SMTP_USER:-}
       SMTP_PASSWORD: ${SMTP_PASSWORD:-}
       SMTP_FROM: ${SMTP_FROM:-}
+      ALLOW_CONSOLE_PROVIDERS: ${ALLOW_CONSOLE_PROVIDERS:-false}
     networks: [internal, edge]
-    # Le reverse proxy (Caddy/Traefik/Nginx — non inclus ici) route
-    # api.votredomaine.tld vers ce service sur le port 4000 et termine le TLS.
+    # Caddy route api.<domaine> vers ce service (port 4000) et termine le TLS.
 
   web:
     build:
@@ -138,7 +139,47 @@ services:
       NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL}
       S3_PUBLIC_BASE_URL: ${S3_PUBLIC_BASE_URL}
     networks: [edge]
-    # Idem : le reverse proxy route votredomaine.tld vers ce service (port 3000).
+    # Caddy route <domaine> vers ce service (port 3000).
+
+  # Reverse proxy + certificats HTTPS Let's Encrypt automatiques. Seul
+  # conteneur publié sur l'hôte (80/443).
+  caddy:
+    image: caddy:2.8-alpine
+    restart: unless-stopped
+    depends_on:
+      - web
+      - api
+      - minio
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    environment:
+      DOMAIN: ${DOMAIN:?DOMAIN requis (ex. katikati.sn)}
+      ACME_EMAIL: ${ACME_EMAIL:?ACME_EMAIL requis (contact Let's Encrypt)}
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+    networks: [internal, edge]
+
+  # Données de référence (catégories, zones, points relais, paramètres,
+  # CGU...) — idempotent (upserts). Lancé à la main, jamais au démarrage :
+  #   docker compose -f docker-compose.prod.yml --profile seed run --rm seed
+  seed:
+    profiles: [seed]
+    build:
+      context: .
+      dockerfile: apps/api/Dockerfile
+      target: build
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}?schema=public
+    working_dir: /repo/apps/api
+    command: ["pnpm", "exec", "ts-node", "prisma/seed.ts"]
+    networks: [internal]
 
 networks:
   internal:
@@ -149,3 +190,5 @@ volumes:
   postgres-data:
   redis-data:
   minio-data:
+  caddy-data:
+  caddy-config:

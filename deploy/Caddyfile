@@ -1,0 +1,47 @@
+# Reverse proxy de production — certificats HTTPS obtenus et renouvelés
+# automatiquement par Caddy (Let's Encrypt). DOMAIN et ACME_EMAIL viennent de
+# l'environnement du conteneur (voir docker-compose.prod.yml).
+{
+	email {$ACME_EMAIL}
+}
+
+(common) {
+	encode zstd gzip
+	log {
+		output stdout
+		format console
+	}
+}
+
+# Site web (Next.js)
+{$DOMAIN} {
+	import common
+	reverse_proxy web:3000
+}
+
+www.{$DOMAIN} {
+	redir https://{$DOMAIN}{uri} permanent
+}
+
+# API REST + Socket.io (Caddy relaie les WebSocket sans configuration)
+api.{$DOMAIN} {
+	import common
+	request_body {
+		max_size 25MB
+	}
+	reverse_proxy api:4000
+}
+
+# Photos (MinIO) — lecture seule : seuls GET/HEAD passent. Les préfixes privés
+# restent protégés par MinIO lui-même (URL pré-signées obligatoires).
+media.{$DOMAIN} {
+	import common
+	@readonly method GET HEAD
+	handle @readonly {
+		header Cache-Control "public, max-age=86400"
+		reverse_proxy minio:9000
+	}
+	handle {
+		respond 405
+	}
+}
