@@ -3,7 +3,6 @@ import { InjectQueue } from "@nestjs/bullmq";
 import type { Queue } from "bullmq";
 import { NotificationChannel, NotificationStatus } from "@prisma/client";
 import { PrismaService } from "../prisma/prisma.service";
-import { SMS_PROVIDER, SmsProvider } from "../common/providers/sms/sms-provider.interface";
 import { EMAIL_PROVIDER, EmailProvider } from "../common/providers/email/email-provider.interface";
 import { NOTIFICATIONS_QUEUE, SEND_NOTIFICATION_JOB, type SendNotificationJob } from "./notifications.queue";
 
@@ -13,17 +12,15 @@ export interface NotifyPayload {
   text: string;
 }
 
-// Envoie une notification à un utilisateur sur chacun de ses canaux vérifiés
-// (SMS si téléphone vérifié, email si email vérifié) et journalise chaque
-// tentative dans la table `Notification` (§5.12, §8.3 — traçabilité).
-// L'échec d'un canal n'empêche pas la tentative sur l'autre.
+// Envoie une notification à un utilisateur par email (s'il est vérifié) et
+// journalise chaque tentative dans la table `Notification` (§5.12, §8.3 —
+// traçabilité), qui alimente aussi le fil in-app (cloche du header).
 @Injectable()
 export class NotificationsService {
   private readonly logger = new Logger(NotificationsService.name);
 
   constructor(
     private readonly prisma: PrismaService,
-    @Inject(SMS_PROVIDER) private readonly smsProvider: SmsProvider,
     @Inject(EMAIL_PROVIDER) private readonly emailProvider: EmailProvider,
     @InjectQueue(NOTIFICATIONS_QUEUE) private readonly queue: Queue<SendNotificationJob>,
   ) {}
@@ -97,13 +94,9 @@ export class NotificationsService {
     const personalized = this.personalize(payload, user.firstName);
     const results: boolean[] = [];
 
-    if (user.phone && user.phoneVerifiedAt) {
-      results.push(
-        await this.dispatch(userId, NotificationChannel.SMS, personalized, () =>
-          this.smsProvider.send(user.phone!, personalized.text),
-        ),
-      );
-    }
+    // Pas de SMS ici : le SMS (payant) est réservé aux codes OTP de
+    // AuthService. L'email vérifié est obligatoire pour se connecter, donc
+    // tout utilisateur actif reçoit la notification par ce canal.
     if (user.email && user.emailVerifiedAt) {
       results.push(
         await this.dispatch(userId, NotificationChannel.EMAIL, personalized, () =>
@@ -121,11 +114,8 @@ export class NotificationsService {
     // C'est ce qui permet à la file de rejouer le job : sans cette remontée,
     // `dispatch` absorbait tout et les tentatives BullMQ ne se déclenchaient
     // jamais pour une panne d'envoi (seulement pour une base injoignable).
-    //
-    // La condition « aucun canal » est délibérée : si le SMS est passé mais
-    // pas l'email, l'utilisateur a reçu le message — rejouer lui enverrait un
-    // doublon sur le canal qui avait fonctionné. On préfère un email manquant
-    // à deux SMS identiques.
+    // « Aucun canal » plutôt que « un canal » : si un canal est ajouté un
+    // jour, rejouer après un succès partiel enverrait des doublons.
     //
     // Aucun canal vérifié = rien à envoyer, donc rien à rejouer.
     if (results.length > 0 && results.every((ok) => !ok)) {

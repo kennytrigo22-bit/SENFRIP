@@ -7,9 +7,10 @@ export class RegisterDto {
   })
   phone?: string;
 
-  @IsOptional()
+  // Obligatoire même pour une inscription par téléphone : l'email vérifié est
+  // le canal des notifications (le SMS est réservé aux codes OTP).
   @IsEmail({}, { message: "Adresse email invalide." })
-  email?: string;
+  email!: string;
 
   @IsString()
   @MinLength(8, { message: "Le mot de passe doit contenir au moins 8 caractères." })

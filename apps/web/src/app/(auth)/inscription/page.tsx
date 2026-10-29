@@ -45,7 +45,9 @@ export default function InscriptionPage() {
       await apiPublic("/auth/register", {
         method: "POST",
         body: JSON.stringify({
-          ...(method === "phone" ? { phone } : { email }),
+          // L'email est demandé dans tous les cas : c'est le canal des
+          // notifications ; le téléphone s'ajoute en inscription par SMS.
+          ...(method === "phone" ? { phone, email } : { email }),
           password,
           firstName,
           lastName,
@@ -124,17 +126,22 @@ export default function InscriptionPage() {
             </div>
           </div>
 
-          {method === "phone" ? (
+          {method === "phone" && (
             <div>
               <Label htmlFor="phone">Téléphone</Label>
               <PhoneField id="phone" value={phone} onChange={setPhone} required />
             </div>
-          ) : (
-            <div>
-              <Label htmlFor="email">Email</Label>
-              <Input id="email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} required />
-            </div>
           )}
+
+          <div>
+            <Label htmlFor="email">Email</Label>
+            <Input id="email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} required />
+            {method === "phone" && (
+              <p className="mt-1 text-xs text-muted">
+                Obligatoire : vous y recevrez un lien de vérification, puis le suivi de vos commandes.
+              </p>
+            )}
+          </div>
 
           <div>
             <Label htmlFor="password">Mot de passe</Label>

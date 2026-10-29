@@ -82,18 +82,29 @@ nano .env
   chaque fois.
 - `chmod 600 .env` pour que seul `deploy` puisse le lire.
 
-### SMS / e-mail : à lire absolument
-Le code ne contient encore que des providers `console` (les codes OTP sont
-écrits dans les logs au lieu d'être envoyés). En production l'API refuse de
-démarrer avec eux, sauf si `ALLOW_CONSOLE_PROVIDERS=true`, réglage du modèle
-par défaut pour une **bêta fermée**. Les codes se lisent alors avec :
+### SMS et e-mail
+| Canal | Sert à | Variables |
+|---|---|---|
+| **SMS DEXCHANGE** | Codes OTP uniquement : inscription par téléphone, changement de numéro, mot de passe oublié par numéro | `SMS_PROVIDER=dexchange`, `DEXCHANGE_API_KEY`, `DEXCHANGE_SIGNATURE` |
+| **E-mail SMTP** | Lien de vérification, mot de passe oublié par e-mail, toutes les notifications | `EMAIL_PROVIDER=smtp`, `SMTP_*` |
+| **Appli** | Toutes les notifications (cloche) | — |
 
-```bash
-docker compose -f docker-compose.prod.yml logs api | grep -i code
-```
+L'e-mail est **obligatoire et doit être vérifié** pour chaque compte, même
+inscrit par téléphone : c'est le canal des notifications.
 
-Avant d'ouvrir au public, il faut brancher un vrai provider (SMTP / Twilio ou
-un fournisseur SMS sénégalais) et repasser `ALLOW_CONSOLE_PROVIDERS=false`.
+Pour éviter une facture SMS gonflée par des abus, un numéro ne peut recevoir
+qu'**1 code par minute et 5 par heure**.
+
+Pour passer à **Brevo** plus tard sans toucher au code : garder
+`EMAIL_PROVIDER=smtp` et mettre `SMTP_HOST=smtp-relay.brevo.com`, avec
+l'identifiant et la clé SMTP fournis par Brevo.
+
+En dépannage seulement, `SMS_PROVIDER=console` / `EMAIL_PROVIDER=console` avec
+`ALLOW_CONSOLE_PROVIDERS=true` écrit les codes dans les logs au lieu de les
+envoyer (`docker compose -f docker-compose.prod.yml logs api`).
+
+Pour tester l'envoi SMTP après le déploiement : clique sur « mot de passe
+oublié » avec ton e-mail, et regarde `logs api` en cas d'erreur.
 
 ---
 
@@ -171,7 +182,9 @@ docker compose -f docker-compose.prod.yml exec -T postgres \
 | Symptôme | Commande / piste |
 |---|---|
 | Voir ce qui se passe | `docker compose -f docker-compose.prod.yml logs -f api web caddy` |
-| L'API redémarre en boucle | `logs api` : variable `.env` manquante ou provider console sans `ALLOW_CONSOLE_PROVIDERS=true` |
+| L'API redémarre en boucle | `logs api` : variable `.env` manquante (DEXCHANGE_*, SMTP_*…) ou provider console sans `ALLOW_CONSOLE_PROVIDERS=true` |
+| SMS non reçus | `logs api \| grep dexchange` : HTTP 401 = clé API invalide, 400 = solde SMS insuffisant, 403 = signature non vérifiée (garder `DSMS SN` tant qu'une signature perso n'est pas validée) |
+| E-mails non reçus / en spam | `logs api` pour les erreurs SMTP ; configurer SPF/DKIM du domaine chez le fournisseur mail |
 | Pas de HTTPS / erreur certificat | DNS pas encore propagé ; `logs caddy`, puis `restart caddy` |
 | Le build est tué (« Killed », exit 137) | Manque de RAM : vérifier le swap (`swapon --show`), relancer `deploy.sh` |
 | Photos introuvables | `S3_PUBLIC_BASE_URL` doit valoir `https://media.<domaine>/<S3_BUCKET>` |

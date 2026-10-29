@@ -2,6 +2,8 @@ import {
   BadRequestException,
   ConflictException,
   ForbiddenException,
+  HttpException,
+  HttpStatus,
   Inject,
   Injectable,
   NotFoundException,
@@ -41,6 +43,8 @@ import { GoogleProfile } from "./strategies/google.strategy";
 const GENERIC_INVALID_CODE = "Code invalide ou expiré.";
 const GENERIC_INVALID_CREDENTIALS = "Identifiants invalides.";
 const PHONE_REGEX = /^\+221[0-9]{9}$/;
+const SMS_MAX_PER_MINUTE = 1;
+const SMS_MAX_PER_HOUR = 5;
 
 interface TokenPair {
   accessToken: string;
@@ -64,12 +68,6 @@ export class AuthService {
   // --------------------------------------------------------------------
 
   async register(dto: RegisterDto, ipAddress?: string) {
-    if (!dto.phone && !dto.email) {
-      throw new BadRequestException(
-        "Renseignez au moins un numéro de téléphone ou un email.",
-      );
-    }
-
     if (dto.phone && (await this.prisma.user.findUnique({ where: { phone: dto.phone } }))) {
       throw new ConflictException("Ce numéro de téléphone est déjà utilisé.");
     }
@@ -91,12 +89,13 @@ export class AuthService {
     await this.agreementsService.accept(user.id, CguCgvType.CGU, ipAddress);
 
     if (dto.phone) await this.sendPhoneOtp(user.id, dto.phone);
-    if (dto.email) await this.sendEmailVerificationLink(user.id, dto.email);
+    await this.sendEmailVerificationLink(user.id, dto.email);
 
     return {
       userId: user.id,
-      message:
-        "Compte créé. Vérifiez votre téléphone et/ou votre email pour l'activer avant de vous connecter.",
+      message: dto.phone
+        ? "Compte créé. Vérifiez votre téléphone et votre email pour l'activer avant de vous connecter."
+        : "Compte créé. Vérifiez votre email pour l'activer avant de vous connecter.",
     };
   }
 
@@ -203,7 +202,7 @@ export class AuthService {
 
     if (!this.isFullyVerified(user)) {
       throw new ForbiddenException(
-        "Compte non vérifié. Vérifiez votre téléphone et/ou votre email avant de vous connecter.",
+        "Compte non vérifié. Vérifiez votre email (et votre téléphone si vous l'avez renseigné) avant de vous connecter.",
       );
     }
     this.assertAccountActive(user);
@@ -240,9 +239,12 @@ export class AuthService {
 
   async forgotPassword(dto: ForgotPasswordDto) {
     const user = await this.findByIdentifier(dto.identifier);
-    if (user) {
+    const byPhone = PHONE_REGEX.test(dto.identifier);
+    // Quota SMS dépassé : on n'envoie rien mais on garde la réponse générique
+    // (une erreur 429 révélerait que le numéro correspond à un compte).
+    if (user && !(byPhone && (await this.isSmsQuotaExceeded(user.phone!)))) {
       const code = generateNumericOtp();
-      const target = PHONE_REGEX.test(dto.identifier) ? user.phone! : user.email!;
+      const target = byPhone ? user.phone! : user.email!;
       await this.prisma.otpCode.create({
         data: {
           userId: user.id,
@@ -253,7 +255,7 @@ export class AuthService {
         },
       });
       const message = `Votre code de réinitialisation KatiKati est ${code}. Il expire dans 30 minutes.`;
-      if (PHONE_REGEX.test(dto.identifier)) {
+      if (byPhone) {
         await this.smsProvider.send(target, message);
       } else {
         await this.emailProvider.send({
@@ -333,7 +335,29 @@ export class AuthService {
   // Aides internes
   // --------------------------------------------------------------------
 
+  // Chaque SMS est facturé : le throttling par IP ne suffit pas (une attaque
+  // distribuée peut viser le même numéro, ou en viser beaucoup). On plafonne
+  // donc aussi par numéro destinataire, en s'appuyant sur les OTP déjà émis.
+  private async isSmsQuotaExceeded(phone: string): Promise<boolean> {
+    const now = Date.now();
+    const [lastMinute, lastHour] = await Promise.all([
+      this.prisma.otpCode.count({
+        where: { target: phone, createdAt: { gte: new Date(now - 60_000) } },
+      }),
+      this.prisma.otpCode.count({
+        where: { target: phone, createdAt: { gte: new Date(now - 3_600_000) } },
+      }),
+    ]);
+    return lastMinute >= SMS_MAX_PER_MINUTE || lastHour >= SMS_MAX_PER_HOUR;
+  }
+
   private async sendPhoneOtp(userId: string, phone: string) {
+    if (await this.isSmsQuotaExceeded(phone)) {
+      throw new HttpException(
+        "Trop de codes envoyés à ce numéro. Réessayez dans quelques minutes.",
+        HttpStatus.TOO_MANY_REQUESTS,
+      );
+    }
     const code = generateNumericOtp();
     await this.prisma.otpCode.create({
       data: {
@@ -441,9 +465,11 @@ export class AuthService {
     return this.prisma.user.findUnique({ where: { email: identifier } });
   }
 
+  // L'email vérifié est exigé de tous (canal des notifications) ; le
+  // téléphone, facultatif, doit être vérifié s'il est renseigné.
   private isFullyVerified(user: User): boolean {
     const phoneOk = !user.phone || !!user.phoneVerifiedAt;
-    const emailOk = !user.email || !!user.emailVerifiedAt;
+    const emailOk = !!user.email && !!user.emailVerifiedAt;
     return phoneOk && emailOk;
   }
 
@@ -466,7 +492,9 @@ export class AuthService {
       return {
         verified: true,
         fullyVerified: false,
-        message: "Vérification enregistrée. Terminez la vérification de l'autre identifiant pour activer votre compte.",
+        message: user.emailVerifiedAt
+          ? "Email vérifié. Validez maintenant le code reçu par SMS pour activer votre compte."
+          : "Vérification enregistrée. Cliquez sur le lien reçu par email pour activer votre compte.",
       };
     }
     const tokens = await this.issueTokenPair(user.id, user.isAdmin, user.adminRole);

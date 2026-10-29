@@ -28,6 +28,18 @@ export default () => ({
     forcePathStyle: process.env.S3_FORCE_PATH_STYLE === "true",
     publicBaseUrl: process.env.S3_PUBLIC_BASE_URL,
   },
+  dexchange: {
+    apiUrl: process.env.DEXCHANGE_API_URL ?? "https://api.dexchange-sms.com/api/v1",
+    apiKey: process.env.DEXCHANGE_API_KEY,
+    signature: process.env.DEXCHANGE_SIGNATURE,
+  },
+  smtp: {
+    host: process.env.SMTP_HOST,
+    port: parseInt(process.env.SMTP_PORT ?? "587", 10),
+    user: process.env.SMTP_USER,
+    password: process.env.SMTP_PASSWORD,
+    from: process.env.SMTP_FROM,
+  },
   providers: {
     sms: process.env.SMS_PROVIDER ?? "console",
     email: process.env.EMAIL_PROVIDER ?? "console",
