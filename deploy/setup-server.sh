@@ -1,12 +1,11 @@
 #!/usr/bin/env bash
-# Préparation initiale d'un VPS Ubuntu 24.04 (OVH VPS-1) — à lancer UNE fois,
-# en root (ou via sudo), juste après la livraison du serveur :
+# Préparation initiale d'un VPS Ubuntu — à lancer en root (ou via sudo) :
 #   curl -fsSL https://raw.githubusercontent.com/kennytrigo22-bit/SENFRIP/main/deploy/setup-server.sh -o setup.sh
 #   sudo bash setup.sh
 # Idempotent : peut être relancé sans casse.
 set -euo pipefail
 
-DEPLOY_USER="${DEPLOY_USER:-deploy}"
+DEPLOY_USER="${DEPLOY_USER:-kenny}"
 REPO_URL="${REPO_URL:-https://github.com/kennytrigo22-bit/SENFRIP.git}"
 APP_DIR="/home/${DEPLOY_USER}/katikati"
 
@@ -14,6 +13,8 @@ APP_DIR="/home/${DEPLOY_USER}/katikati"
 
 echo "==> Mises à jour système"
 export DEBIAN_FRONTEND=noninteractive
+# Évite le blocage dû à l'archive Monarx 5.2.88 corrompue sur le dépôt OVH
+apt-mark hold monarx-protect monarx-protect-autodetect 2>/dev/null || true
 apt-get update -y
 apt-get upgrade -y
 apt-get install -y ca-certificates curl git ufw fail2ban unattended-upgrades
@@ -40,7 +41,6 @@ if ! command -v docker >/dev/null; then
   apt-get update -y
   apt-get install -y docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin
 fi
-# Limite la taille des logs Docker (sinon ils remplissent les 40 Go du disque).
 if [[ ! -f /etc/docker/daemon.json ]]; then
   cat > /etc/docker/daemon.json <<'JSON'
 {
@@ -57,14 +57,17 @@ if ! id "$DEPLOY_USER" >/dev/null 2>&1; then
   adduser --disabled-password --gecos "" "$DEPLOY_USER"
 fi
 usermod -aG docker "$DEPLOY_USER"
-# Reprend les clés SSH du compte de livraison OVH (ubuntu) ou de root.
-for src in /home/ubuntu/.ssh/authorized_keys /root/.ssh/authorized_keys; do
-  if [[ -s "$src" ]]; then
-    install -d -m 700 -o "$DEPLOY_USER" -g "$DEPLOY_USER" "/home/${DEPLOY_USER}/.ssh"
-    install -m 600 -o "$DEPLOY_USER" -g "$DEPLOY_USER" "$src" "/home/${DEPLOY_USER}/.ssh/authorized_keys"
-    break
-  fi
-done
+
+# Copie les clés SSH de ubuntu/root UNIQUEMENT si l'utilisateur n'en a pas encore
+if [[ ! -s "/home/${DEPLOY_USER}/.ssh/authorized_keys" ]]; then
+  for src in /home/ubuntu/.ssh/authorized_keys /root/.ssh/authorized_keys; do
+    if [[ -s "$src" ]]; then
+      install -d -m 700 -o "$DEPLOY_USER" -g "$DEPLOY_USER" "/home/${DEPLOY_USER}/.ssh"
+      install -m 600 -o "$DEPLOY_USER" -g "$DEPLOY_USER" "$src" "/home/${DEPLOY_USER}/.ssh/authorized_keys"
+      break
+    fi
+  done
+fi
 
 echo "==> Pare-feu (SSH, HTTP, HTTPS uniquement)"
 ufw default deny incoming
@@ -74,19 +77,16 @@ ufw allow 80/tcp
 ufw allow 443/tcp
 ufw allow 443/udp
 ufw --force enable
-# Note : Docker publie ses ports en contournant ufw — seul Caddy (80/443) est
-# publié dans docker-compose.prod.yml, rien d'autre n'est donc exposé.
 
 echo "==> fail2ban (bannit les IP qui tentent de forcer SSH)"
 systemctl enable --now fail2ban
 
-echo "==> Code de l'application"
+echo "==> Code de l'application dans ${APP_DIR}"
 if [[ ! -d "$APP_DIR/.git" ]]; then
   sudo -u "$DEPLOY_USER" git clone "$REPO_URL" "$APP_DIR"
 fi
 
 echo
-echo "Serveur prêt. Étapes suivantes (voir docs/DEPLOIEMENT.md) :"
-echo "  su - ${DEPLOY_USER}"
-echo "  cd katikati && cp .env.production.example .env && nano .env"
+echo "Serveur prêt. Étapes suivantes :"
+echo "  cd ${APP_DIR} && cp .env.production.example .env && nano .env"
 echo "  bash deploy/deploy.sh --first"
