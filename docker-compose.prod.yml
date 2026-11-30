@@ -38,7 +38,7 @@ services:
     networks: [internal]
 
   minio:
-    image: minio/minio:latest
+    image: coollabsio/minio:latest
     restart: unless-stopped
     command: server /data --console-address ":9001"
     environment:
@@ -56,7 +56,7 @@ services:
     # (voir deploy/Caddyfile) — jamais exposé directement à l'hôte.
 
   minio-init:
-    image: minio/mc:latest
+    image: coollabsio/minio:latest
     depends_on:
       minio:
         condition: service_healthy
