@@ -178,7 +178,7 @@ services:
     environment:
       DATABASE_URL: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}?schema=public
     working_dir: /repo/apps/api
-    command: ["node", "dist/prisma/seed.ts"]
+    command: ["node", "dist/prisma/seed.js"]
     networks: [internal]
 
 networks:
