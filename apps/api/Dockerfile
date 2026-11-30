@@ -1,6 +1,7 @@
 # syntax=docker/dockerfile:1
 
 FROM node:22-alpine AS base
+RUN apk add --no-cache openssl
 RUN corepack enable
 WORKDIR /repo
 
@@ -14,6 +15,7 @@ RUN pnpm install --frozen-lockfile
 
 # --- Build ---
 FROM base AS build
+RUN apk add --no-cache openssl
 COPY --from=deps /repo/node_modules ./node_modules
 COPY --from=deps /repo/apps/api/node_modules ./apps/api/node_modules
 COPY --from=deps /repo/packages/shared/node_modules ./packages/shared/node_modules
