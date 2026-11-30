@@ -56,10 +56,10 @@ function items(isAuthenticated: boolean): NavItem[] {
     { href: "/vendeur/publier", label: "Vendre", icon: CirclePlus, emphasized: true },
     isAuthenticated
       ? { href: "/messages", label: "Chat", icon: MessageCircle }
-      : { href: "/connexion", label: "Chat", icon: MessageCircle },
+      : { href: "/connexion?redirect=chat", label: "Chat", icon: MessageCircle },
     isAuthenticated
       ? { href: "/dashboard", label: "Profil", icon: User }
-      : { href: "/connexion", label: "Profil", icon: User },
+      : { href: "/connexion?redirect=profil", label: "Profil", icon: User },
   ];
 }
 
