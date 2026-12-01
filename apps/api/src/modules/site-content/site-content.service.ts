@@ -1,7 +1,8 @@
 import { BadRequestException, Injectable, NotFoundException } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
-import { SITE_IMAGES, SITE_IMAGE_KEYS, SiteImageKey } from "@katikati/shared";
+import { SITE_IMAGES, SITE_IMAGE_KEYS, SiteImageKey, SystemParameterKey } from "@katikati/shared";
 import { PrismaService } from "../../prisma/prisma.service";
+import { SystemParametersService } from "../../system-parameters/system-parameters.service";
 import { CreateHeroSlideDto, UpdateHeroSlideDto } from "./dto/hero-slide.dto";
 
 @Injectable()
@@ -10,6 +11,7 @@ export class SiteContentService {
 
   constructor(
     private readonly prisma: PrismaService,
+    private readonly systemParameters: SystemParametersService,
     config: ConfigService,
   ) {
     this.publicBaseUrl = config.get<string>("s3.publicBaseUrl")!;
@@ -18,19 +20,27 @@ export class SiteContentService {
   // Tout ce dont le site a besoin pour s'afficher : chaque image (remplacée
   // ou d'origine) et les diapositives actives du carrousel, dans l'ordre.
   async getPublicContent() {
-    const [overrides, slides] = await Promise.all([
+    const [overrides, slides, googleLinked] = await Promise.all([
       this.prisma.siteImage.findMany(),
       this.prisma.heroSlide.findMany({
         where: { isActive: true },
         orderBy: [{ sortOrder: "asc" }, { createdAt: "asc" }],
       }),
+      this.prisma.user.count({ where: { googleId: { not: null } } }),
     ]);
+    // Même seuil que AuthService.isGoogleSignupOpen (refus côté serveur).
+    const googleMax = this.systemParameters.getIntOr(SystemParameterKey.GOOGLE_SIGNUP_MAX_ACCOUNTS, 100);
     const overrideByKey = new Map(overrides.map((o) => [o.key, o.url]));
     const images = Object.fromEntries(
       SITE_IMAGE_KEYS.map((key) => [key, overrideByKey.get(key) ?? SITE_IMAGES[key].defaultUrl]),
     ) as Record<SiteImageKey, string>;
     return {
       images,
+      // Options d'affichage pilotées depuis l'admin (Paramètres système).
+      features: {
+        phoneAuth: this.systemParameters.getBooleanOr(SystemParameterKey.PHONE_AUTH_ENABLED, false),
+        googleSignup: googleLinked < googleMax,
+      },
       slides: slides.map(({ id, imageUrl, title, subtitle, ctaLabel, ctaHref }) => ({
         id,
         imageUrl,

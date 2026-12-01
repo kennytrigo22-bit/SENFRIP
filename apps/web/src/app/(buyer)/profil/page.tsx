@@ -9,6 +9,7 @@ import { Alert } from "@/components/ui/alert";
 import { PageHeader } from "@/components/page-header";
 import { AvatarPicker } from "@/components/avatar-picker";
 import { apiProxy, apiPublic, ApiError } from "@/lib/api";
+import { usePhoneAuthEnabled } from "@/components/site-content-provider";
 
 interface Me {
   firstName: string | null;
@@ -16,6 +17,7 @@ interface Me {
   city: string | null;
   phone: string | null;
   email: string | null;
+  username: string | null;
   avatarUrl: string | null;
 }
 
@@ -132,8 +134,28 @@ function ChangeEmailField({ currentEmail }: { currentEmail: string }) {
   const [editing, setEditing] = useState(false);
   const [newEmail, setNewEmail] = useState("");
   const [sent, setSent] = useState(false);
+  const [code, setCode] = useState("");
+  const [confirmedEmail, setConfirmedEmail] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+
+  // Le nouvel e-mail n'est enregistré qu'après saisie du code reçu dessus.
+  async function confirmCode(e: FormEvent) {
+    e.preventDefault();
+    setError(null);
+    setBusy(true);
+    try {
+      await apiPublic("/auth/verify-email-code", { method: "POST", body: JSON.stringify({ email: newEmail, code }) });
+      setConfirmedEmail(newEmail);
+      setEditing(false);
+      setSent(false);
+      setCode("");
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : "Erreur.");
+    } finally {
+      setBusy(false);
+    }
+  }
 
   async function sendLink(e: FormEvent) {
     e.preventDefault();
@@ -154,7 +176,7 @@ function ChangeEmailField({ currentEmail }: { currentEmail: string }) {
       <div>
         <Label htmlFor="email">Email</Label>
         <div className="flex h-12 items-center justify-between rounded-2xl border border-border bg-surface-soft px-4">
-          <span className="text-sm text-ink">{currentEmail || "—"}</span>
+          <span className="text-sm text-ink">{confirmedEmail ?? (currentEmail || "—")}</span>
           <button
             type="button"
             onClick={() => setEditing(true)}
@@ -185,9 +207,23 @@ function ChangeEmailField({ currentEmail }: { currentEmail: string }) {
         </button>
       </div>
       {sent ? (
-        <p className="text-xs text-success">
-          Un lien de vérification a été envoyé à {newEmail}. Cliquez dessus pour confirmer le changement.
-        </p>
+        <form onSubmit={confirmCode} className="space-y-2">
+          <p className="text-xs text-muted">Code envoyé à {newEmail}. Saisissez-le pour confirmer le changement.</p>
+          <Input
+            id="emailCode"
+            inputMode="numeric"
+            autoComplete="one-time-code"
+            maxLength={6}
+            value={code}
+            onChange={(e) => setCode(e.target.value.replace(/D/g, ""))}
+            placeholder="123456"
+            required
+          />
+          <FieldError message={error ?? undefined} />
+          <Button type="submit" size="sm" className="w-full" loading={busy} disabled={code.length !== 6}>
+            Confirmer le nouvel e-mail
+          </Button>
+        </form>
       ) : (
         <form onSubmit={sendLink} className="space-y-2">
           <Input
@@ -200,7 +236,7 @@ function ChangeEmailField({ currentEmail }: { currentEmail: string }) {
           />
           <FieldError message={error ?? undefined} />
           <Button type="submit" size="sm" className="w-full" loading={busy}>
-            Envoyer le lien de vérification
+            Recevoir un code de vérification
           </Button>
         </form>
       )}
@@ -210,12 +246,14 @@ function ChangeEmailField({ currentEmail }: { currentEmail: string }) {
 
 export default function EditProfilePage() {
   const router = useRouter();
+  const phoneAuth = usePhoneAuthEnabled();
   const [loading, setLoading] = useState(true);
   const [firstName, setFirstName] = useState("");
   const [lastName, setLastName] = useState("");
   const [city, setCity] = useState("");
   const [phone, setPhone] = useState("");
   const [email, setEmail] = useState("");
+  const [username, setUsername] = useState<string | null>(null);
   const [avatarUrl, setAvatarUrl] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState(false);
@@ -229,6 +267,7 @@ export default function EditProfilePage() {
         setCity(me.city ?? "");
         setPhone(me.phone ?? "");
         setEmail(me.email ?? "");
+        setUsername(me.username);
         setAvatarUrl(me.avatarUrl ?? null);
       })
       .catch((err) => {
@@ -307,7 +346,16 @@ export default function EditProfilePage() {
       </form>
 
       <div className="mt-4 space-y-3">
-        <ChangePhoneField currentPhone={phone} onChanged={setPhone} />
+        {username && (
+          <div>
+            <Label htmlFor="username">Nom d&apos;utilisateur</Label>
+            {/* Non modifiable : c'est l'identifiant de connexion du compte. */}
+            <div className="flex h-12 items-center rounded-2xl border border-border bg-surface-soft px-4">
+              <span className="text-sm text-ink">@{username}</span>
+            </div>
+          </div>
+        )}
+        {phoneAuth && <ChangePhoneField currentPhone={phone} onChanged={setPhone} />}
         <ChangeEmailField currentEmail={email} />
       </div>
     </main>

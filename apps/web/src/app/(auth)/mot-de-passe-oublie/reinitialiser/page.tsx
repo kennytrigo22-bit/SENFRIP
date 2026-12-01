@@ -1,6 +1,7 @@
 "use client";
 
 import { FormEvent, Suspense, useState } from "react";
+import { usePhoneAuthEnabled } from "@/components/site-content-provider";
 import { useRouter, useSearchParams } from "next/navigation";
 import { KeyRound } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -11,6 +12,7 @@ import { apiPublic, ApiError } from "@/lib/api";
 function ResetForm() {
   const router = useRouter();
   const params = useSearchParams();
+  const phoneAuth = usePhoneAuthEnabled();
   const [identifier, setIdentifier] = useState(params.get("identifier") ?? "");
   const [code, setCode] = useState("");
   const [newPassword, setNewPassword] = useState("");
@@ -42,7 +44,7 @@ function ResetForm() {
       <div className="rounded-card border border-border bg-surface p-6 shadow-soft">
         <form onSubmit={handleSubmit} className="space-y-4">
           <div>
-            <Label htmlFor="identifier">Téléphone ou email</Label>
+            <Label htmlFor="identifier">{phoneAuth ? "Téléphone, email ou nom d'utilisateur" : "Email ou nom d'utilisateur"}</Label>
             <Input
               id="identifier"
               value={identifier}

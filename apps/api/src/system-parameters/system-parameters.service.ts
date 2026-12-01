@@ -47,6 +47,19 @@ export class SystemParametersService implements OnModuleInit {
     return this.getRaw(key) === "true";
   }
 
+  // Pour un paramètre ajouté après coup : tant que le seed n'a pas été
+  // relancé, la valeur par défaut s'applique au lieu de faire échouer l'appel.
+  getBooleanOr(key: SystemParameterKey, fallback: boolean): boolean {
+    const value = this.cache.get(key);
+    return value === undefined ? fallback : value === "true";
+  }
+
+  getIntOr(key: SystemParameterKey, fallback: number): number {
+    const value = this.cache.get(key);
+    const parsed = value === undefined ? NaN : parseInt(value, 10);
+    return Number.isNaN(parsed) ? fallback : parsed;
+  }
+
   getString(key: SystemParameterKey): string {
     return this.getRaw(key);
   }

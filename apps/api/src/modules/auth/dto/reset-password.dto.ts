@@ -2,7 +2,7 @@ import { IsNotEmpty, IsString, MinLength } from "class-validator";
 
 export class ResetPasswordDto {
   @IsString()
-  @IsNotEmpty({ message: "Renseignez votre téléphone ou votre email." })
+  @IsNotEmpty({ message: "Renseignez votre e-mail ou votre nom d'utilisateur." })
   identifier!: string;
 
   @IsString()

@@ -1,6 +1,6 @@
 "use client";
 
-import { FormEvent, useState } from "react";
+import { FormEvent, useEffect, useState } from "react";
 import Link from "next/link";
 import { Eye, EyeOff, LogIn } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -9,6 +9,7 @@ import { AuthShell } from "@/components/auth-shell";
 import { PhoneField } from "@/components/phone-field";
 import { GoogleIcon } from "@/components/google-icon";
 import { cn } from "@/lib/utils";
+import { usePhoneAuthEnabled } from "@/components/site-content-provider";
 import { apiPublic, ApiError } from "@/lib/api";
 import { getPostLoginRedirectPath } from "@/lib/post-login-redirect";
 import { mergeGuestCartIntoAccount } from "@/lib/guest-cart";
@@ -16,7 +17,10 @@ import { mergeGuestCartIntoAccount } from "@/lib/guest-cart";
 type Method = "phone" | "email";
 
 export default function ConnexionPage() {
-  const [method, setMethod] = useState<Method>("phone");
+  const phoneAuth = usePhoneAuthEnabled();
+  const [methodChoice, setMethod] = useState<Method>("phone");
+  // Téléphone désactivé dans l'admin : e-mail uniquement.
+  const method: Method = phoneAuth ? methodChoice : "email";
   const [phone, setPhone] = useState("+221");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -28,6 +32,18 @@ export default function ConnexionPage() {
   const [unverified, setUnverified] = useState(false);
   const [resendInfo, setResendInfo] = useState<string | null>(null);
   const [resending, setResending] = useState(false);
+
+  // Retour de Google avec un refus (voir AuthController.googleCallback).
+  useEffect(() => {
+    const reason = new URLSearchParams(window.location.search).get("erreur");
+    if (reason === "google-complet") {
+      setError(
+        "Les inscriptions avec Google sont momentanément fermées. Créez votre compte avec votre adresse e-mail.",
+      );
+    } else if (reason === "compte-bloque") {
+      setError("Ce compte est suspendu ou banni. Contactez le support si vous pensez qu'il s'agit d'une erreur.");
+    }
+  }, []);
 
   async function resendEmailLink() {
     setResending(true);
@@ -99,28 +115,31 @@ export default function ConnexionPage() {
       imageKey="auth-connexion"
     >
       <div className="rounded-card border border-border bg-surface p-6 shadow-soft">
-        <div className="mb-5 flex gap-1 rounded-full bg-surface-soft p-1">
-          <button
-            type="button"
-            onClick={() => setMethod("phone")}
-            className={cn(
-              "flex-1 rounded-full py-2.5 text-sm font-bold transition-colors",
-              method === "phone" ? "bg-brand-600 text-white" : "text-muted",
-            )}
-          >
-            Téléphone
-          </button>
-          <button
-            type="button"
-            onClick={() => setMethod("email")}
-            className={cn(
-              "flex-1 rounded-full py-2.5 text-sm font-bold transition-colors",
-              method === "email" ? "bg-brand-600 text-white" : "text-muted",
-            )}
-          >
-            Email
-          </button>
-        </div>
+        {/* Onglets affichés seulement si le téléphone est activé dans l'admin. */}
+        {phoneAuth && (
+          <div className="mb-5 flex gap-1 rounded-full bg-surface-soft p-1">
+            <button
+              type="button"
+              onClick={() => setMethod("phone")}
+              className={cn(
+                "flex-1 rounded-full py-2.5 text-sm font-bold transition-colors",
+                method === "phone" ? "bg-brand-600 text-white" : "text-muted",
+              )}
+            >
+              Téléphone
+            </button>
+            <button
+              type="button"
+              onClick={() => setMethod("email")}
+              className={cn(
+                "flex-1 rounded-full py-2.5 text-sm font-bold transition-colors",
+                method === "email" ? "bg-brand-600 text-white" : "text-muted",
+              )}
+            >
+              Identifiant
+            </button>
+          </div>
+          )}
 
         <form onSubmit={handleSubmit} className="space-y-4">
           {method === "phone" ? (
@@ -130,8 +149,16 @@ export default function ConnexionPage() {
             </div>
           ) : (
             <div>
-              <Label htmlFor="email">Email</Label>
-              <Input id="email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} required />
+              <Label htmlFor="email">Email ou nom d&apos;utilisateur</Label>
+              <Input
+                id="email"
+                autoComplete="username"
+                autoCapitalize="none"
+                spellCheck={false}
+                value={email}
+                onChange={(e) => setEmail(e.target.value.trim())}
+                required
+              />
             </div>
           )}
 
@@ -167,7 +194,12 @@ export default function ConnexionPage() {
           <FieldError message={error ?? undefined} />
           {unverified && (
             <div className="rounded-2xl bg-surface-soft p-3 text-sm text-ink">
-              {method === "email" ? (
+              {method === "email" && !email.includes("@") ? (
+                <p>
+                  Votre adresse e-mail n&apos;est pas encore vérifiée. Connectez-vous avec votre adresse e-mail pour
+                  recevoir un nouveau code.
+                </p>
+              ) : method === "email" ? (
                 <>
                   <p>Votre adresse e-mail n&apos;est pas encore vérifiée.</p>
                   <button
@@ -189,7 +221,7 @@ export default function ConnexionPage() {
                     .
                   </p>
                   <p className="mt-1 text-muted">
-                    Pour recevoir un nouveau code de vérification par e-mail, choisissez l&apos;onglet « Email » ci-dessus.
+                    Pour recevoir un nouveau code de vérification par e-mail, choisissez l&apos;onglet « Identifiant » ci-dessus.
                   </p>
                 </>
               )}

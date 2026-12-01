@@ -10,6 +10,8 @@ import { AuthShell } from "@/components/auth-shell";
 import { PhoneField } from "@/components/phone-field";
 import { GoogleIcon } from "@/components/google-icon";
 import { cn } from "@/lib/utils";
+import { useGoogleSignupOpen, usePhoneAuthEnabled } from "@/components/site-content-provider";
+import { normalizeUsername, usernameError, USERNAME_MAX_LENGTH } from "@katikati/shared";
 import { apiPublic, ApiError } from "@/lib/api";
 
 type Method = "phone" | "email";
@@ -17,17 +19,44 @@ type Method = "phone" | "email";
 export default function InscriptionPage() {
   const router = useRouter();
   const apiUrl = process.env.NEXT_PUBLIC_API_URL;
-  const [method, setMethod] = useState<Method>("phone");
+  const phoneAuth = usePhoneAuthEnabled();
+  const googleSignupOpen = useGoogleSignupOpen();
+  const [methodChoice, setMethod] = useState<Method>("phone");
+  // Téléphone désactivé dans l'admin : e-mail uniquement.
+  const method: Method = phoneAuth ? methodChoice : "email";
   const [phone, setPhone] = useState("+221");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [firstName, setFirstName] = useState("");
   const [lastName, setLastName] = useState("");
+  const [username, setUsername] = useState("");
+  // Retour de la vérification de disponibilité (null tant que rien n'est saisi).
+  const [usernameStatus, setUsernameStatus] = useState<{ available: boolean; message: string | null } | null>(null);
   const [acceptCgu, setAcceptCgu] = useState(false);
   const [cguText, setCguText] = useState<string | null>(null);
   const [showCgu, setShowCgu] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+
+  // Vérifie le nom d'utilisateur pendant la saisie : règles locales d'abord,
+  // puis disponibilité côté serveur (après une courte pause de frappe).
+  useEffect(() => {
+    if (!username.trim()) {
+      setUsernameStatus(null);
+      return;
+    }
+    const localError = usernameError(username);
+    if (localError) {
+      setUsernameStatus({ available: false, message: localError });
+      return;
+    }
+    const timer = setTimeout(() => {
+      apiPublic(`/auth/username-available?username=${encodeURIComponent(normalizeUsername(username))}`)
+        .then(setUsernameStatus)
+        .catch(() => setUsernameStatus(null));
+    }, 400);
+    return () => clearTimeout(timer);
+  }, [username]);
 
   useEffect(() => {
     apiPublic("/agreements/active/CGU")
@@ -49,6 +78,7 @@ export default function InscriptionPage() {
           password,
           firstName,
           lastName,
+          username: normalizeUsername(username),
           acceptCgu,
         }),
       });
@@ -73,28 +103,31 @@ export default function InscriptionPage() {
       imageKey="auth-inscription"
     >
       <div className="rounded-card border border-border bg-surface p-6 shadow-soft">
-        <div className="mb-5 flex gap-1 rounded-full bg-surface-soft p-1">
-          <button
-            type="button"
-            onClick={() => setMethod("phone")}
-            className={cn(
-              "flex-1 rounded-full py-2.5 text-sm font-bold transition-colors",
-              method === "phone" ? "bg-brand-600 text-white" : "text-muted",
-            )}
-          >
-            Téléphone
-          </button>
-          <button
-            type="button"
-            onClick={() => setMethod("email")}
-            className={cn(
-              "flex-1 rounded-full py-2.5 text-sm font-bold transition-colors",
-              method === "email" ? "bg-brand-600 text-white" : "text-muted",
-            )}
-          >
-            Email
-          </button>
-        </div>
+        {/* Onglets affichés seulement si le téléphone est activé dans l'admin. */}
+        {phoneAuth && (
+          <div className="mb-5 flex gap-1 rounded-full bg-surface-soft p-1">
+            <button
+              type="button"
+              onClick={() => setMethod("phone")}
+              className={cn(
+                "flex-1 rounded-full py-2.5 text-sm font-bold transition-colors",
+                method === "phone" ? "bg-brand-600 text-white" : "text-muted",
+              )}
+            >
+              Téléphone
+            </button>
+            <button
+              type="button"
+              onClick={() => setMethod("email")}
+              className={cn(
+                "flex-1 rounded-full py-2.5 text-sm font-bold transition-colors",
+                method === "email" ? "bg-brand-600 text-white" : "text-muted",
+              )}
+            >
+              Email
+            </button>
+          </div>
+          )}
 
         <form onSubmit={handleSubmit} className="space-y-4">
           <div className="grid grid-cols-2 gap-3">
@@ -106,6 +139,30 @@ export default function InscriptionPage() {
               <Label htmlFor="lastName">Nom</Label>
               <Input id="lastName" value={lastName} onChange={(e) => setLastName(e.target.value)} required />
             </div>
+          </div>
+
+          <div>
+            <Label htmlFor="username">Nom d&apos;utilisateur</Label>
+            <Input
+              id="username"
+              autoComplete="username"
+              autoCapitalize="none"
+              spellCheck={false}
+              maxLength={USERNAME_MAX_LENGTH}
+              value={username}
+              onChange={(e) => setUsername(e.target.value.replace(/s/g, ""))}
+              placeholder="ex. awa_diop"
+              required
+            />
+            {usernameStatus ? (
+              <p className={cn("mt-1 text-xs", usernameStatus.available ? "text-success" : "text-warning-700 dark:text-warning-300")}>
+                {usernameStatus.available ? "Ce nom d'utilisateur est disponible." : usernameStatus.message}
+              </p>
+            ) : (
+              <p className="mt-1 text-xs text-muted">
+                Il vous servira à vous connecter et ne pourra plus être modifié.
+              </p>
+            )}
           </div>
 
           {method === "phone" && (
@@ -120,7 +177,7 @@ export default function InscriptionPage() {
             <Input id="email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} required />
             {method === "phone" && (
               <p className="mt-1 text-xs text-muted">
-                Obligatoire : vous y recevrez un lien de vérification, puis le suivi de vos commandes.
+                Obligatoire : vous y recevrez un code de vérification, puis le suivi de vos commandes.
               </p>
             )}
           </div>
@@ -177,19 +234,25 @@ export default function InscriptionPage() {
           </Button>
         </form>
 
-        <div className="my-5 flex items-center gap-3">
-          <span className="h-px flex-1 bg-border" />
-          <span className="text-xs font-semibold text-muted">OU</span>
-          <span className="h-px flex-1 bg-border" />
-        </div>
+        {/* Masqué quand le nombre maximal de comptes Google est atteint
+            (Admin → Paramètres système). */}
+        {googleSignupOpen && (
+          <>
+            <div className="my-5 flex items-center gap-3">
+              <span className="h-px flex-1 bg-border" />
+              <span className="text-xs font-semibold text-muted">OU</span>
+              <span className="h-px flex-1 bg-border" />
+            </div>
 
-        <a
-          href={`${apiUrl}/api/auth/google`}
-          className="flex h-12 w-full items-center justify-center gap-3 rounded-lg border border-border bg-surface text-sm font-semibold text-ink hover:bg-surface-soft"
-        >
-          <GoogleIcon size={18} />
-          S&apos;inscrire avec Google
-        </a>
+            <a
+              href={`${apiUrl}/api/auth/google`}
+              className="flex h-12 w-full items-center justify-center gap-3 rounded-lg border border-border bg-surface text-sm font-semibold text-ink hover:bg-surface-soft"
+            >
+              <GoogleIcon size={18} />
+              S&apos;inscrire avec Google
+            </a>
+          </>
+        )}
       </div>
 
       <p className="mt-6 text-center text-sm text-muted">

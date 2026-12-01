@@ -11,6 +11,9 @@ export interface HeroSlide {
 
 export interface SiteContent {
   images: Record<SiteImageKey, string>;
+  // phoneAuth : inscription/connexion par téléphone activée dans l'admin.
+  // googleSignup : nouveaux comptes Google encore acceptés (seuil admin).
+  features: { phoneAuth: boolean; googleSignup: boolean };
   slides: HeroSlide[];
 }
 
@@ -22,6 +25,7 @@ export const DEFAULT_SITE_CONTENT: SiteContent = {
     SiteImageKey,
     string
   >,
+  features: { phoneAuth: false, googleSignup: true },
   slides: [
     {
       id: "default-1",
@@ -70,6 +74,7 @@ export async function fetchSiteContent(): Promise<SiteContent> {
     const data = (await res.json()) as SiteContent;
     return {
       images: { ...DEFAULT_SITE_CONTENT.images, ...data.images },
+      features: { ...DEFAULT_SITE_CONTENT.features, ...data.features },
       // Carrousel vidé par l'admin : on n'affiche pas de bandeau vide.
       slides: data.slides,
     };

@@ -2,7 +2,7 @@ import { IsNotEmpty, IsString } from "class-validator";
 
 export class LoginDto {
   @IsString()
-  @IsNotEmpty({ message: "Renseignez votre téléphone ou votre email." })
+  @IsNotEmpty({ message: "Renseignez votre e-mail ou votre nom d'utilisateur." })
   identifier!: string;
 
   @IsString()

@@ -1,8 +1,8 @@
-import { BadRequestException, Body, Controller, Get, Post, Req, Res, UseGuards } from "@nestjs/common";
+import { BadRequestException, Body, Controller, ForbiddenException, Get, Post, Query, Req, Res, UseGuards } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
 import { Throttle } from "@nestjs/throttler";
 import { Request, Response } from "express";
-import { AuthService } from "./auth.service";
+import { AuthService, GOOGLE_SIGNUP_CLOSED } from "./auth.service";
 import { RegisterDto } from "./dto/register.dto";
 import { LoginDto } from "./dto/login.dto";
 import { VerifyPhoneDto } from "./dto/verify-phone.dto";
@@ -130,6 +130,13 @@ export class AuthController {
     return this.authService.requestEmailChange(user.id, dto.newEmail);
   }
 
+  // Aide à la saisie : indique si un nom d'utilisateur est libre et valide.
+  @Throttle({ default: { limit: 30, ttl: 60_000 } })
+  @Get("username-available")
+  usernameAvailable(@Query("username") username: string) {
+    return this.authService.checkUsername(username);
+  }
+
   @UseGuards(GoogleAuthGuard)
   @Get("google")
   googleAuth() {
@@ -140,8 +147,20 @@ export class AuthController {
   @Get("google/callback")
   async googleCallback(@Req() req: Request, @Res() res: Response) {
     const profile = req.user as GoogleProfile;
-    const result = await this.authService.googleLogin(profile);
     const webAppUrl = this.config.get<string>("webAppUrl");
+    // Refus (inscriptions Google fermées, compte suspendu ou banni) : retour
+    // sur la page de connexion avec un message, plutôt qu'une page d'erreur
+    // JSON brute dans le navigateur.
+    let result: Awaited<ReturnType<AuthService["googleLogin"]>>;
+    try {
+      result = await this.authService.googleLogin(profile);
+    } catch (error) {
+      if (error instanceof ForbiddenException) {
+        const reason = error.message === GOOGLE_SIGNUP_CLOSED ? "google-complet" : "compte-bloque";
+        return res.redirect(`${webAppUrl}/connexion?erreur=${reason}`);
+      }
+      throw error;
+    }
     // Les tokens ne transitent jamais par l'URL de redirection : seul un code
     // opaque à usage unique (60s) y apparaît, échangé contre les vrais tokens
     // via un appel serveur-à-serveur (POST /auth/oauth/exchange) — voir

@@ -268,6 +268,19 @@ Sans clé, le bouton Katy n'apparaît simplement pas. Chaque visiteur est limit�
   pages de connexion et d'inscription, et pour gérer le carrousel de l'accueil
   (ajouter, modifier, masquer, réordonner ou supprimer une diapositive). Les
   changements apparaissent en moins d'une minute.
+- **Admin → Paramètres système** :
+  - **Téléphone** : un interrupteur active ou désactive l'inscription et la
+    connexion par numéro (codes SMS). Désactivé, le site fonctionne en e-mail
+    seul.
+  - **Comptes Google maximum** (100 par défaut) : une fois le seuil atteint,
+    le bouton « S'inscrire avec Google » disparaît et aucun nouveau compte
+    Google n'est accepté. Les comptes Google existants peuvent toujours se
+    connecter. Si l'application est passée « En production » dans Google Auth
+    Platform → Audience, la limite de Google ne s'applique plus : augmente
+    alors ce seuil.
+- **Nom d'utilisateur** : obligatoire à l'inscription, unique, non modifiable.
+  On se connecte avec l'e-mail ou le nom d'utilisateur. Les comptes Google
+  reçoivent un nom généré à partir de leur e-mail.
 - **Admin → CGU / CGV / Confidentialité** : pour modifier et publier les CGU,
   les CGV acheteur et vendeur, et la politique de confidentialité.
 - ⚠️ **Avant l'ouverture au public**, remplace dans chacun de ces textes les

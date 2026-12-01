@@ -16,6 +16,16 @@ export function useSiteContent() {
   return useContext(SiteContentContext);
 }
 
+// true si l'inscription/connexion par téléphone est activée dans l'admin.
+export function usePhoneAuthEnabled() {
+  return useSiteContent().features.phoneAuth;
+}
+
+// false quand le nombre maximal de comptes Google est atteint.
+export function useGoogleSignupOpen() {
+  return useSiteContent().features.googleSignup;
+}
+
 export function useSiteImage(key: SiteImageKey) {
   return useSiteContent().images[key];
 }

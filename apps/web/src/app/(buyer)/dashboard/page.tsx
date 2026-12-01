@@ -1,6 +1,7 @@
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import Link from "next/link";
+import { fetchSiteContent } from "@/lib/site-content";
 import {
   ChevronRight,
   Package,
@@ -35,7 +36,7 @@ async function getMe() {
 }
 
 export default async function BuyerDashboardPage() {
-  const user = await getMe();
+  const [user, { features }] = await Promise.all([getMe(), fetchSiteContent()]);
   if (!user) redirect("/connexion");
 
   const initials = `${user.firstName?.[0] ?? ""}${user.lastName?.[0] ?? ""}`.toUpperCase();
@@ -84,7 +85,9 @@ export default async function BuyerDashboardPage() {
             <h1 className="mt-3 font-heading text-lg font-extrabold text-ink lg:text-xl">
               {user.firstName} {user.lastName}
             </h1>
-            <p className="text-sm text-muted">{user.phone ?? user.email}</p>
+            <p className="text-sm text-muted">
+              {user.username ? `@${user.username}` : features.phoneAuth ? (user.phone ?? user.email) : user.email}
+            </p>
             {user.vendorProfile && (
               <span className="mt-2 flex items-center gap-1 rounded-full bg-brand-50 px-3 py-1 text-xs font-bold text-brand-700 dark:bg-brand-900/30 dark:text-brand-300">
                 <Star size={12} className="fill-brand-700 text-brand-700 dark:fill-brand-300 dark:text-brand-300" />
@@ -92,18 +95,20 @@ export default async function BuyerDashboardPage() {
               </span>
             )}
             <div className="mt-4 w-full border-t border-border pt-4 text-left text-sm">
+              {features.phoneAuth && (
+                <div className="mb-2 flex items-center justify-between">
+                  <span className="text-muted">Téléphone</span>
+                  <span className="flex items-center gap-2 font-semibold text-ink">
+                    {user.phone ?? "—"}
+                    {user.phone && (
+                      <Badge variant={user.phoneVerifiedAt ? "success" : "warning"}>
+                        {user.phoneVerifiedAt ? "vérifié" : "non vérifié"}
+                      </Badge>
+                    )}
+                  </span>
+                </div>
+              )}
               <div className="flex items-center justify-between">
-                <span className="text-muted">Téléphone</span>
-                <span className="flex items-center gap-2 font-semibold text-ink">
-                  {user.phone ?? "—"}
-                  {user.phone && (
-                    <Badge variant={user.phoneVerifiedAt ? "success" : "warning"}>
-                      {user.phoneVerifiedAt ? "vérifié" : "non vérifié"}
-                    </Badge>
-                  )}
-                </span>
-              </div>
-              <div className="mt-2 flex items-center justify-between">
                 <span className="text-muted">Email</span>
                 <span className="flex items-center gap-2 font-semibold text-ink">
                   {user.email ?? "—"}

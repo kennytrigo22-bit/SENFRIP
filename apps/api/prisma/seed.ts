@@ -290,6 +290,25 @@ async function seedSystemParameters() {
       description: "Active la modération a priori : chaque article doit être validé avant publication",
     },
     {
+      // Désactivé au lancement : le compte DEXCHANGE ne peut envoyer de SMS
+      // qu'à des numéros préalablement vérifiés chez eux.
+      key: SystemParameterKey.PHONE_AUTH_ENABLED,
+      value: "false",
+      type: SystemParameterType.BOOLEAN,
+      description:
+        "Active l'inscription et la connexion par numéro de téléphone (codes SMS). Désactivé : e-mail uniquement, le téléphone disparaît des pages de connexion et d'inscription",
+    },
+    {
+      // Google limite à 100 le nombre d'utilisateurs d'une appli OAuth non
+      // publiée/vérifiée : au-delà, le bouton « S'inscrire avec Google » est
+      // masqué et aucun nouveau compte Google n'est accepté.
+      key: SystemParameterKey.GOOGLE_SIGNUP_MAX_ACCOUNTS,
+      value: "100",
+      type: SystemParameterType.INTEGER,
+      description:
+        "Nombre maximal de comptes reliés à Google. Atteint : l'inscription avec Google est masquée (les comptes existants peuvent toujours se connecter)",
+    },
+    {
       key: SystemParameterKey.BUMP_INTERVAL_DAYS,
       value: "14",
       type: SystemParameterType.INTEGER,

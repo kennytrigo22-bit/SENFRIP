@@ -22,6 +22,8 @@ export const SystemParameterKey = {
   BOOST_PRICING_TIERS: "boost_pricing_tiers",
   BOOST_PAYMENT_WAVE_NUMBER: "boost_payment_wave_number",
   BUMP_INTERVAL_DAYS: "bump_interval_days",
+  PHONE_AUTH_ENABLED: "phone_auth_enabled",
+  GOOGLE_SIGNUP_MAX_ACCOUNTS: "google_signup_max_accounts",
 } as const;
 
 export type SystemParameterKey =

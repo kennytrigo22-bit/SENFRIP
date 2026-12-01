@@ -42,11 +42,15 @@ import { RefreshTokenDto } from "./dto/refresh-token.dto";
 import { ForgotPasswordDto } from "./dto/forgot-password.dto";
 import { ResetPasswordDto } from "./dto/reset-password.dto";
 import { GoogleProfile } from "./strategies/google.strategy";
+import { SystemParametersService } from "../../system-parameters/system-parameters.service";
+import { SystemParameterKey, normalizeUsername, usernameError } from "@katikati/shared";
 
 const GENERIC_INVALID_CODE = "Code invalide ou expiré.";
 const GENERIC_INVALID_CREDENTIALS = "Identifiants invalides.";
 const PHONE_REGEX = /^\+221[0-9]{9}$/;
 const SMS_MAX_PER_MINUTE = 1;
+export const GOOGLE_SIGNUP_CLOSED = "google-complet";
+const PHONE_DISABLED_MESSAGE = "Le numéro de téléphone n'est pas disponible pour le moment : utilisez votre adresse e-mail.";
 const SMS_MAX_PER_HOUR = 5;
 
 interface TokenPair {
@@ -66,13 +70,73 @@ export class AuthService {
     @Inject(SMS_PROVIDER) private readonly smsProvider: SmsProvider,
     @Inject(EMAIL_PROVIDER) private readonly emailProvider: EmailProvider,
     private readonly notifications: NotificationsService,
+    private readonly systemParameters: SystemParametersService,
   ) {}
+
+  // Paramètre admin « téléphone activé » : désactivé, tout passe par l'e-mail
+  // (inscription, connexion, mot de passe oublié) et aucun SMS n'est envoyé.
+  private get phoneAuthEnabled(): boolean {
+    return this.systemParameters.getBooleanOr(SystemParameterKey.PHONE_AUTH_ENABLED, false);
+  }
+
+  private assertPhoneAuthEnabled() {
+    if (!this.phoneAuthEnabled) throw new BadRequestException(PHONE_DISABLED_MESSAGE);
+  }
+
+  // Google n'autorise qu'un nombre limité d'utilisateurs tant que l'appli
+  // OAuth n'est pas publiée : au-delà du seuil fixé dans l'admin, on n'accepte
+  // plus de NOUVEAU compte relié à Google (les comptes existants, eux,
+  // continuent de se connecter).
+  async isGoogleSignupOpen(): Promise<boolean> {
+    const max = this.systemParameters.getIntOr(SystemParameterKey.GOOGLE_SIGNUP_MAX_ACCOUNTS, 100);
+    const linked = await this.prisma.user.count({ where: { googleId: { not: null } } });
+    return linked < max;
+  }
+
+  // Disponibilité d'un nom d'utilisateur (aide à la saisie à l'inscription).
+  async checkUsername(value: string) {
+    const username = normalizeUsername(value ?? "");
+    const error = usernameError(username);
+    if (error) return { available: false, message: error };
+    const taken = await this.prisma.user.findUnique({ where: { username }, select: { id: true } });
+    return taken
+      ? { available: false, message: "Ce nom d'utilisateur est déjà pris." }
+      : { available: true, message: null };
+  }
+
+  // Nom d'utilisateur libre dérivé d'un e-mail (comptes créés via Google, qui
+  // ne passent pas par le formulaire d'inscription).
+  private async generateUsernameFromEmail(email: string): Promise<string> {
+    const base =
+      normalizeUsername(email.split("@")[0])
+        .replace(/[^a-z0-9._-]/g, "")
+        .replace(/^[._-]+/, "")
+        .slice(0, 14) || "membre";
+    const padded = base.length >= 3 ? base : `${base}${"000".slice(base.length)}`;
+    for (let attempt = 0; attempt < 20; attempt++) {
+      const candidate = attempt === 0 ? padded : `${padded}${Math.floor(1000 + Math.random() * 9000)}`;
+      if (usernameError(candidate)) continue;
+      const taken = await this.prisma.user.findUnique({ where: { username: candidate }, select: { id: true } });
+      if (!taken) return candidate;
+    }
+    return `membre${Date.now().toString(36)}`.slice(0, 20);
+  }
 
   // --------------------------------------------------------------------
   // Inscription
   // --------------------------------------------------------------------
 
   async register(dto: RegisterDto, ipAddress?: string) {
+    if (dto.phone) this.assertPhoneAuthEnabled();
+    // E-mail en minuscules : « Awa@x.com » et « awa@x.com » sont la même
+    // adresse, elle ne doit pas permettre deux comptes.
+    dto.email = dto.email.trim().toLowerCase();
+    const username = normalizeUsername(dto.username);
+    const invalidUsername = usernameError(username);
+    if (invalidUsername) throw new BadRequestException(invalidUsername);
+    if (await this.prisma.user.findUnique({ where: { username } })) {
+      throw new ConflictException("Ce nom d'utilisateur est déjà pris.");
+    }
     if (dto.phone && (await this.prisma.user.findUnique({ where: { phone: dto.phone } }))) {
       throw new ConflictException("Ce numéro de téléphone est déjà utilisé.");
     }
@@ -85,6 +149,7 @@ export class AuthService {
       data: {
         phone: dto.phone,
         email: dto.email,
+        username,
         passwordHash,
         firstName: dto.firstName,
         lastName: dto.lastName,
@@ -122,6 +187,7 @@ export class AuthService {
   // --------------------------------------------------------------------
 
   async resendPhoneOtp(dto: ResendPhoneOtpDto) {
+    this.assertPhoneAuthEnabled();
     const user = await this.prisma.user.findUnique({ where: { phone: dto.phone } });
     if (!user) throw new NotFoundException("Aucun compte associé à ce numéro.");
     if (user.phoneVerifiedAt) throw new BadRequestException("Ce numéro est déjà vérifié.");
@@ -130,6 +196,7 @@ export class AuthService {
   }
 
   async verifyPhone(dto: VerifyPhoneDto) {
+    this.assertPhoneAuthEnabled();
     // Recherche par cible de l'OTP (pas par user.phone) : ceci couvre à la fois
     // la vérification initiale à l'inscription (où target == user.phone déjà)
     // et un changement de numéro en cours (où target est le NOUVEAU numéro,
@@ -155,6 +222,7 @@ export class AuthService {
   // un code au NOUVEAU numéro, qui n'est affecté au compte qu'après
   // confirmation via verifyPhone (même endpoint que l'inscription).
   async requestPhoneChange(userId: string, newPhone: string) {
+    this.assertPhoneAuthEnabled();
     const existing = await this.prisma.user.findUnique({ where: { phone: newPhone } });
     if (existing && existing.id !== userId) {
       throw new ConflictException("Ce numéro est déjà utilisé par un autre compte.");
@@ -233,6 +301,7 @@ export class AuthService {
   // --------------------------------------------------------------------
 
   async login(dto: LoginDto) {
+    if (PHONE_REGEX.test(dto.identifier)) this.assertPhoneAuthEnabled();
     const user = await this.findByIdentifier(dto.identifier);
     if (!user || !user.passwordHash) {
       throw new UnauthorizedException(GENERIC_INVALID_CREDENTIALS);
@@ -243,7 +312,9 @@ export class AuthService {
 
     if (!this.isFullyVerified(user)) {
       throw new ForbiddenException(
-        "Compte non vérifié. Vérifiez votre email (et votre téléphone si vous l'avez renseigné) avant de vous connecter.",
+        this.phoneAuthEnabled
+          ? "Compte non vérifié. Vérifiez votre email (et votre téléphone si vous l'avez renseigné) avant de vous connecter."
+          : "Compte non vérifié. Saisissez le code reçu par e-mail avant de vous connecter.",
       );
     }
     this.assertAccountActive(user);
@@ -279,6 +350,7 @@ export class AuthService {
   // --------------------------------------------------------------------
 
   async forgotPassword(dto: ForgotPasswordDto) {
+    if (PHONE_REGEX.test(dto.identifier)) this.assertPhoneAuthEnabled();
     const user = await this.findByIdentifier(dto.identifier);
     const byPhone = PHONE_REGEX.test(dto.identifier);
     // Quota SMS dépassé : on n'envoie rien mais on garde la réponse générique
@@ -338,6 +410,10 @@ export class AuthService {
     let user = await this.prisma.user.findUnique({ where: { googleId: profile.googleId } });
 
     if (!user) {
+      // Nouveau lien avec Google (création ou rattachement) : soumis au seuil.
+      if (!(await this.isGoogleSignupOpen())) {
+        throw new ForbiddenException(GOOGLE_SIGNUP_CLOSED);
+      }
       const existingByEmail = await this.prisma.user.findUnique({
         where: { email: profile.email },
       });
@@ -354,6 +430,7 @@ export class AuthService {
           data: {
             googleId: profile.googleId,
             email: profile.email,
+            username: await this.generateUsernameFromEmail(profile.email),
             firstName: profile.firstName,
             lastName: profile.lastName,
             avatarUrl: profile.avatarUrl,
@@ -509,17 +586,24 @@ Ce code est valable 24 heures.`,
     return { accessToken, refreshToken: `${row.id}.${refreshSecret}` };
   }
 
+  // Identifiant de connexion : numéro (+221...), e-mail (contient « @ ») ou
+  // nom d'utilisateur (insensible à la casse, stocké en minuscules).
   private async findByIdentifier(identifier: string): Promise<User | null> {
-    if (PHONE_REGEX.test(identifier)) {
-      return this.prisma.user.findUnique({ where: { phone: identifier } });
+    const value = identifier.trim();
+    if (PHONE_REGEX.test(value)) {
+      return this.prisma.user.findUnique({ where: { phone: value } });
     }
-    return this.prisma.user.findUnique({ where: { email: identifier } });
+    if (value.includes("@")) {
+      return this.prisma.user.findFirst({ where: { email: { equals: value, mode: "insensitive" } } });
+    }
+    return this.prisma.user.findUnique({ where: { username: normalizeUsername(value) } });
   }
 
   // L'email vérifié est exigé de tous (canal des notifications) ; le
-  // téléphone, facultatif, doit être vérifié s'il est renseigné.
+  // téléphone, facultatif, doit être vérifié s'il est renseigné — sauf si le
+  // téléphone est désactivé (aucun code SMS ne pourrait alors être reçu).
   private isFullyVerified(user: User): boolean {
-    const phoneOk = !user.phone || !!user.phoneVerifiedAt;
+    const phoneOk = !this.phoneAuthEnabled || !user.phone || !!user.phoneVerifiedAt;
     const emailOk = !!user.email && !!user.emailVerifiedAt;
     return phoneOk && emailOk;
   }
