@@ -28,6 +28,17 @@ RUN pnpm --filter @katikati/api exec tsc -p tsconfig.seed.json
 # Ne conserve que les dépendances de production dans node_modules pour
 # l'image finale (évite d'embarquer devDependencies : jest, eslint, etc.)
 RUN pnpm --filter @katikati/api --prod deploy --legacy /repo/prod-api
+# `pnpm deploy` laisse @katikati/shared sous forme de LIEN vers
+# /repo/packages/shared, absent de l'image finale (« Cannot find module
+# '@katikati/shared' »). On le remplace par une vraie copie du paquet compilé
+# (il n'a aucune dépendance d'exécution).
+RUN rm -rf /repo/prod-api/node_modules/@katikati/shared \
+ && mkdir -p /repo/prod-api/node_modules/@katikati/shared \
+ && cp -r packages/shared/package.json packages/shared/dist /repo/prod-api/node_modules/@katikati/shared/
+# Le client Prisma généré plus haut l'a été dans node_modules du monorepo, pas
+# dans celui de prod-api (« Cannot find module '.prisma/client/default' »).
+# Le schéma de prod-api est utilisé pour que le client soit généré à côté.
+RUN cd /repo/prod-api && node_modules/.bin/prisma generate --schema=prisma/schema.prisma
 
 # --- Runtime ---
 FROM node:22-alpine AS runner
