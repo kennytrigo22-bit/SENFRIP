@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 # Sauvegarde quotidienne : dump PostgreSQL + copie des photos MinIO.
-# Ce script conserve 14 jours en local,
-# et il faut copier régulièrement ~/backups hors du VPS (voir DEPLOIEMENT.md).
+# Ce script conserve 14 jours en local, et peut envoyer une copie hors du VPS
+# (Google Drive via rclone, voir DEPLOIEMENT.md).
 # Planifié par cron (crontab -e de l'utilisateur kenny) :
-#   30 3 * * * bash /home/kenny/katikati/deploy/backup.sh >> /home/kenny/backups/backup.log 2>&1
+#   30 2 * * * bash /home/kenny/katikati/deploy/backup.sh >> /home/kenny/backups/backup.log 2>&1
 set -euo pipefail
 
 cd "$(dirname "$0")/.."
@@ -37,4 +37,23 @@ docker run --rm -v katikati_minio-data:/data:ro alpine tar -C /data -czf - . \
 
 find "$BACKUP_DIR" -name 'db_*.dump' -mtime +"$KEEP_DAYS" -delete
 find "$BACKUP_DIR" -name 'photos_*.tar.gz' -mtime +"$KEEP_DAYS" -delete
-echo "[$STAMP] OK ($(du -sh "$BACKUP_DIR" | cut -f1) au total)"
+echo "[$STAMP] Sauvegarde locale OK ($(du -sh "$BACKUP_DIR" | cut -f1) au total)"
+
+# Copie hors du VPS (facultative) avec rclone, par ex. vers Google Drive :
+# BACKUP_RCLONE_REMOTE dans le .env (ex. katikati-chiffre: ou gdrive:KatiKati).
+# Voir DEPLOIEMENT.md, « Sauvegardes sur Google Drive ».
+REMOTE="$(env_get BACKUP_RCLONE_REMOTE)"
+if [[ -n "$REMOTE" ]]; then
+  REMOTE_KEEP_DAYS="$(env_get BACKUP_REMOTE_KEEP_DAYS)"
+  REMOTE_KEEP_DAYS="${REMOTE_KEEP_DAYS:-30}"
+  if ! command -v rclone >/dev/null; then
+    echo "[$STAMP] ERREUR : BACKUP_RCLONE_REMOTE est défini mais rclone n'est pas installé."
+    exit 1
+  fi
+  echo "[$STAMP] Envoi vers $REMOTE"
+  rclone copy "$BACKUP_DIR/db_$STAMP.dump" "$REMOTE" --retries 5
+  rclone copy "$BACKUP_DIR/photos_$STAMP.tar.gz" "$REMOTE" --retries 5
+  # Rotation distante : ne garde que les REMOTE_KEEP_DAYS derniers jours.
+  rclone delete "$REMOTE" --min-age "${REMOTE_KEEP_DAYS}d" --include 'db_*.dump' --include 'photos_*.tar.gz'
+  echo "[$STAMP] Copie distante OK (conservation : $REMOTE_KEEP_DAYS jours)"
+fi

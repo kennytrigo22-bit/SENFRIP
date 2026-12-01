@@ -203,15 +203,78 @@ docker compose -f docker-compose.prod.yml --profile seed run --rm seed
 
 ## 8. Sauvegardes
 
+Chaque soir à 2 h 30, le script sauvegarde la base et les photos dans
+`~/backups` (14 jours conservés), puis en envoie une copie sur Google Drive si
+c'est configuré (§ 8 bis).
+
 ```bash
 mkdir -p ~/backups
 crontab -e
 # ajouter la ligne :
-30 3 * * * bash /home/kenny/katikati/deploy/backup.sh >> /home/kenny/backups/backup.log 2>&1
+30 2 * * * bash /home/kenny/katikati/deploy/backup.sh >> /home/kenny/backups/backup.log 2>&1
 ```
 
-Copie régulièrement `~/backups` hors du VPS, par exemple depuis ton PC avec
-`scp -r kenny@IP_DU_VPS:backups ./backups-katikati`.
+Test immédiat : `bash deploy/backup.sh`. Le journal des sauvegardes de nuit
+se lit avec `tail -20 ~/backups/backup.log`.
+
+### 8 bis. Copie sur Google Drive (chiffrée)
+
+La base contient des données personnelles (e-mails, téléphones, adresses). On
+la **chiffre** avant l'envoi : sans le mot de passe de chiffrement, les
+fichiers sur le Drive sont illisibles, même si le compte Google était piraté.
+
+**1. Installer rclone sur le VPS (root)**
+```bash
+sudo -v && curl -fsSL https://rclone.org/install.sh | sudo bash
+```
+
+**2. Relier Google Drive.** Le VPS n'a pas de navigateur : l'autorisation
+Google se fait depuis ton PC.
+- Sur ton PC, télécharge rclone pour Windows (https://rclone.org/downloads/),
+  dézippe-le et ouvre un terminal dans ce dossier.
+- Sur le VPS, en tant que `kenny` : `rclone config`, puis réponds :
+  - `n` (nouveau), nom : `gdrive`, type : `drive` (Google Drive) ;
+  - `client_id` et `client_secret` : laisse vide (Entrée) ;
+  - `scope` : choisis **`drive.file`** (rclone n'accède qu'aux fichiers qu'il
+    crée lui-même, pas au reste de ton Drive) ;
+  - `root_folder_id`, `service_account_file`, configuration avancée : Entrée,
+    `n` ;
+  - « Use web browser to automatically authenticate? » : **`n`**. rclone
+    affiche une commande `rclone authorize "drive" "…"` : lance-la **sur ton
+    PC**, connecte-toi à Google dans le navigateur qui s'ouvre, puis recopie
+    sur le VPS le jeton affiché ;
+  - « Configure this as a Shared Drive? » : `n`, puis `y` pour enregistrer.
+
+**3. Ajouter le chiffrement.** Toujours `rclone config` :
+- `n`, nom : `katikati-chiffre`, type : `crypt` ;
+- remote : `gdrive:KatiKati-sauvegardes` (dossier créé sur ton Drive) ;
+- `filename_encryption` : `standard`, `directory_name_encryption` : `true` ;
+- mot de passe : `g` (générer), longueur `128`, puis `y` pour l'accepter ;
+  second mot de passe (salt) : `g` aussi ;
+- ⚠️ **Note ces deux mots de passe dans ton gestionnaire de mots de passe.**
+  Sans eux, aucune sauvegarde ne pourra être restaurée (si le VPS disparaît,
+  la configuration rclone disparaît avec lui).
+
+Vérifie la connexion : `rclone lsd gdrive:` (liste tes dossiers Drive).
+
+**4. Activer l'envoi** : dans le `.env` du serveur, ajoute
+```
+BACKUP_RCLONE_REMOTE=katikati-chiffre:
+BACKUP_REMOTE_KEEP_DAYS=30
+```
+puis teste : `bash deploy/backup.sh`. Le dossier `KatiKati-sauvegardes` doit
+apparaître sur ton Drive, avec des noms de fichiers illisibles : c'est le
+chiffrement. Pour lister les sauvegardes en clair : `rclone ls katikati-chiffre:`.
+
+> Chaque soir, une archive complète des photos est envoyée. Avec le Drive
+> gratuit (15 Go), surveille l'espace et baisse `BACKUP_REMOTE_KEEP_DAYS` si
+> les photos deviennent volumineuses.
+
+**Récupérer une sauvegarde depuis le Drive** (sur le VPS ou un nouveau
+serveur où `katikati-chiffre` est configuré avec les mêmes mots de passe) :
+```bash
+rclone copy katikati-chiffre:db_AAAA-MM-JJ_HHMM.dump ~/backups/
+```
 
 Pour restaurer la base :
 
