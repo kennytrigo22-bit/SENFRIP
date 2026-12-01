@@ -25,25 +25,45 @@ export class DexchangeSmsProvider implements SmsProvider {
   constructor(private readonly config: DexchangeConfig) {}
 
   async send(to: string, message: string): Promise<void> {
-    const response = await fetch(`${this.config.apiUrl.replace(/\/+$/, "")}/send/sms`, {
-      method: "POST",
-      headers: {
-        "X-Api-Key": this.config.apiKey,
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({
-        number: [to.replace(/^\+/, "")],
-        signature: this.config.signature,
-        content: message,
-      }),
-      signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
-    });
+    // Le numéro est masqué : les logs serveur ne doivent pas lister les
+    // numéros des utilisateurs en clair.
+    const maskedTo = `${to.slice(0, 7)}***`;
+    let response: Response;
+    try {
+      response = await fetch(`${this.config.apiUrl.replace(/\/+$/, "")}/send/sms`, {
+        method: "POST",
+        headers: {
+          "X-Api-Key": this.config.apiKey,
+          "Content-Type": "application/json",
+          Accept: "application/json",
+          // DEXCHANGE est derrière Cloudflare, qui bloque certains clients
+          // HTTP génériques : on s'identifie explicitement.
+          "User-Agent": "KatiKati/1.0 (+https://katikati.cabinet-aclog.com)",
+        },
+        body: JSON.stringify({
+          number: [to.replace(/^\+/, "")],
+          signature: this.config.signature,
+          content: message,
+        }),
+        signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+      });
+    } catch (error) {
+      // Panne réseau, DNS, délai dépassé... : la cause réelle est dans
+      // error.cause (fetch ne renvoie sinon que « fetch failed »).
+      const cause = (error as Error & { cause?: Error }).cause?.message ?? (error as Error).message;
+      this.logger.error(`DEXCHANGE injoignable pour ${maskedTo} : ${cause}`);
+      throw new Error(`DEXCHANGE injoignable : ${cause}`);
+    }
 
     if (!response.ok) {
-      const body = await response.text().catch(() => "");
-      // Le numéro est masqué : les logs serveur ne doivent pas lister les
-      // numéros des utilisateurs en clair.
-      this.logger.error(`Échec d'envoi vers ${to.slice(0, 7)}*** (HTTP ${response.status}) : ${body}`);
+      // Réponse JSON de DEXCHANGE ({ message }) ou page HTML de Cloudflare :
+      // on garde un extrait lisible.
+      const body = (await response.text().catch(() => ""))
+        .replace(/<[^>]*>/g, " ")
+        .replace(/\s+/g, " ")
+        .trim()
+        .slice(0, 300);
+      this.logger.error(`Échec d'envoi vers ${maskedTo} (HTTP ${response.status}) : ${body}`);
       throw new Error(`DEXCHANGE a refusé l'envoi du SMS (HTTP ${response.status}).`);
     }
   }

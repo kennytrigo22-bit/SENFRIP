@@ -11,18 +11,25 @@ import {
 // depuis un autre site, sans préflight CORS) pourrait sinon connecter la
 // victime au compte de l'attaquant (login CSRF) en lui faisant poser les
 // tokens de l'attaquant dans ses propres cookies httpOnly.
+//
+// On compare l'HÔTE de la page d'origine à celui demandé par le navigateur.
+// Derrière le reverse proxy (Caddy), `req.nextUrl.origin` vaut l'adresse
+// interne du conteneur (http://0.0.0.0:3000) et ne correspond jamais à
+// https://<domaine> : il faut lire l'hôte transmis par le proxy
+// (X-Forwarded-Host, sinon Host, que Caddy conserve). Le site n'est joignable
+// que via ce proxy (port publié sur 127.0.0.1), ces en-têtes sont donc fiables.
+function requestHost(req: NextRequest): string {
+  return (req.headers.get("x-forwarded-host") ?? req.headers.get("host") ?? req.nextUrl.host).split(",")[0].trim();
+}
+
 function isSameOrigin(req: NextRequest): boolean {
-  const origin = req.headers.get("origin");
-  if (origin) return origin === req.nextUrl.origin;
-  const referer = req.headers.get("referer");
-  if (referer) {
-    try {
-      return new URL(referer).origin === req.nextUrl.origin;
-    } catch {
-      return false;
-    }
+  const source = req.headers.get("origin") ?? req.headers.get("referer");
+  if (!source) return false;
+  try {
+    return new URL(source).host === requestHost(req);
+  } catch {
+    return false;
   }
-  return false;
 }
 
 // Stocke les tokens émis par l'API dans des cookies httpOnly côté web, pour
