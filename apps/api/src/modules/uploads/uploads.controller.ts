@@ -24,7 +24,12 @@ const MAX_PHOTOS_PER_UPLOAD = 8;
 const MAX_FILE_SIZE_BYTES = 8 * 1024 * 1024;
 const MAX_AUDIO_SIZE_BYTES = 10 * 1024 * 1024;
 const MAX_DIMENSION_PX = 1600;
-const JPEG_QUALITY = 82;
+// WebP qualité 80 : environ 40 % plus léger que l'ancien JPEG qualité 82,
+// sans différence visible (mesuré sur des photos réelles), et lu par tous les
+// navigateurs actuels. L'AVIF compresse davantage mais prend ~2 s par photo à
+// encoder sur le VPS. Comme tout encodage sharp, les métadonnées EXIF (dont la
+// position GPS des photos de téléphone) sont retirées.
+const WEBP_QUALITY = 80;
 const AVATAR_SIZE_PX = 512;
 // Visuels du site (carrousel, logo...) : plus grands que les photos
 // d'articles car affichés en pleine largeur sur ordinateur.
@@ -119,11 +124,11 @@ export class UploadsController {
     const compressed = await sharp(file.buffer)
       .rotate()
       .resize({ width: AVATAR_SIZE_PX, height: AVATAR_SIZE_PX, fit: "cover" })
-      .jpeg({ quality: JPEG_QUALITY })
+      .webp({ quality: WEBP_QUALITY })
       .toBuffer();
 
-    const key = `avatars/${user.id}/${randomUUID()}.jpg`;
-    const url = await this.storage.upload(key, compressed, "image/jpeg");
+    const key = `avatars/${user.id}/${randomUUID()}.webp`;
+    const url = await this.storage.upload(key, compressed, "image/webp");
     return { url };
   }
 
@@ -179,11 +184,11 @@ export class UploadsController {
             fit: "inside",
             withoutEnlargement: true,
           })
-          .jpeg({ quality: JPEG_QUALITY })
+          .webp({ quality: WEBP_QUALITY })
           .toBuffer();
 
-        const key = `${keyPrefix}/${randomUUID()}.jpg`;
-        return this.storage.upload(key, compressed, "image/jpeg");
+        const key = `${keyPrefix}/${randomUUID()}.webp`;
+        return this.storage.upload(key, compressed, "image/webp");
       }),
     );
   }
