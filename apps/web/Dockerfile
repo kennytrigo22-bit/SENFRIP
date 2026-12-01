@@ -34,7 +34,9 @@ ENV NODE_ENV=production
 # processus applicatif (pas de droits d'écriture hors de ce qui est copié).
 RUN addgroup --system --gid 1001 nodejs && adduser --system --uid 1001 nextjs
 
-COPY --from=build /repo/apps/web/public ./public
+# Monorepo : server.js tourne depuis apps/web/ et y cherche public/ (pas à la
+# racine /app), comme .next/static ci-dessous.
+COPY --from=build /repo/apps/web/public ./apps/web/public
 COPY --from=build --chown=nextjs:nodejs /repo/apps/web/.next/standalone ./
 COPY --from=build --chown=nextjs:nodejs /repo/apps/web/.next/static ./apps/web/.next/static
 
