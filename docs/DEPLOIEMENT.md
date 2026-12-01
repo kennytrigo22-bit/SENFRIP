@@ -204,7 +204,7 @@ docker compose -f docker-compose.prod.yml --profile seed run --rm seed
 ## 8. Sauvegardes
 
 Chaque soir à 2 h 30, le script sauvegarde la base et les photos dans
-`~/backups` (14 jours conservés), puis en envoie une copie sur Google Drive si
+`~/backups` (3 jours conservés), puis en envoie une copie sur Google Drive si
 c'est configuré (§ 8 bis).
 
 ```bash
@@ -260,7 +260,7 @@ Vérifie la connexion : `rclone lsd gdrive:` (liste tes dossiers Drive).
 **4. Activer l'envoi** : dans le `.env` du serveur, ajoute
 ```
 BACKUP_RCLONE_REMOTE=katikati-chiffre:
-BACKUP_REMOTE_KEEP_DAYS=30
+BACKUP_REMOTE_KEEP_DAYS=3
 ```
 puis teste : `bash deploy/backup.sh`. Le dossier `KatiKati-sauvegardes` doit
 apparaître sur ton Drive, avec des noms de fichiers illisibles : c'est le
