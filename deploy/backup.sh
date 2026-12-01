@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 # Sauvegarde quotidienne : dump PostgreSQL + copie des photos MinIO.
-# La sauvegarde OVH ne garde que 24 h : ce script conserve 14 jours en local,
+# Ce script conserve 14 jours en local,
 # et il faut copier régulièrement ~/backups hors du VPS (voir DEPLOIEMENT.md).
-# Planifié par cron (crontab -e de l'utilisateur deploy) :
-#   30 3 * * * bash /home/deploy/katikati/deploy/backup.sh >> /home/deploy/backups/backup.log 2>&1
+# Planifié par cron (crontab -e de l'utilisateur kenny) :
+#   30 3 * * * bash /home/kenny/katikati/deploy/backup.sh >> /home/kenny/backups/backup.log 2>&1
 set -euo pipefail
 
 cd "$(dirname "$0")/.."

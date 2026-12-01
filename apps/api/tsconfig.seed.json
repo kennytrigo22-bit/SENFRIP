@@ -1,0 +1,12 @@
+{
+  // Compile le seed À PART de l'API : l'inclure dans `nest build` déplace la
+  // sortie de l'API vers dist/src/main.js et casse `node dist/main.js`.
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "rootDir": "./prisma",
+    "outDir": "./dist-seed",
+    "incremental": false,
+    "sourceMap": false
+  },
+  "include": ["prisma/seed.ts"]
+}

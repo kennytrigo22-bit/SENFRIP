@@ -1,6 +1,7 @@
 # syntax=docker/dockerfile:1
 
 FROM node:22-alpine AS base
+# OpenSSL : requis par le moteur Prisma (absent de l'image alpine de base).
 RUN apk add --no-cache openssl
 RUN corepack enable
 WORKDIR /repo
@@ -15,7 +16,6 @@ RUN pnpm install --frozen-lockfile
 
 # --- Build ---
 FROM base AS build
-RUN apk add --no-cache openssl
 COPY --from=deps /repo/node_modules ./node_modules
 COPY --from=deps /repo/apps/api/node_modules ./apps/api/node_modules
 COPY --from=deps /repo/packages/shared/node_modules ./packages/shared/node_modules
@@ -23,6 +23,8 @@ COPY . .
 RUN pnpm --filter @katikati/shared build
 RUN pnpm --filter @katikati/api exec prisma generate
 RUN pnpm --filter @katikati/api build
+# Seed compilé séparément (dist-seed/seed.js), lancé par le service `seed`.
+RUN pnpm --filter @katikati/api exec tsc -p tsconfig.seed.json
 # Ne conserve que les dépendances de production dans node_modules pour
 # l'image finale (évite d'embarquer devDependencies : jest, eslint, etc.)
 RUN pnpm --filter @katikati/api --prod deploy --legacy /repo/prod-api
@@ -31,6 +33,7 @@ RUN pnpm --filter @katikati/api --prod deploy --legacy /repo/prod-api
 FROM node:22-alpine AS runner
 WORKDIR /app
 ENV NODE_ENV=production
+RUN apk add --no-cache openssl
 RUN addgroup --system --gid 1001 nodejs && adduser --system --uid 1001 nestjs
 
 COPY --from=build --chown=nestjs:nodejs /repo/prod-api/node_modules ./node_modules
@@ -43,4 +46,6 @@ EXPOSE 4000
 ENV API_PORT=4000
 # Applique les migrations en attente puis démarre l'API — la base doit être
 # joignable au démarrage du conteneur (dépendance déclarée dans compose).
+# Le CLI prisma est une dépendance de production (pas `npx`, qui télécharge
+# une autre version que celle du client).
 CMD ["sh", "-c", "node_modules/.bin/prisma migrate deploy && node dist/main.js"]

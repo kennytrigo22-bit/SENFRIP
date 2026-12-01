@@ -3,8 +3,13 @@ name: katikati
 # Compose de production : à l'inverse de docker-compose.yml (dev), aucune
 # variable n'a de valeur par défaut ici — un déploiement sans .env complet
 # échoue au démarrage plutôt que de tourner avec un mot de passe faible connu
-# publiquement. Postgres/Redis/MinIO ne sont PAS publiés sur l'hôte : seule
+# publiquement. Postgres et Redis ne sont PAS publiés sur l'hôte : seule
 # l'API leur parle, via le réseau Docker interne.
+#
+# VPS partagé : le HTTPS est assuré par le Caddy COMMUN du VPS (installé par
+# deploy/setup-server.sh, site KatiKati dans deploy/katikati.caddy). Web, API
+# et MinIO ne sont publiés que sur 127.0.0.1 (jamais sur Internet), sur des
+# ports propres à KatiKati pour ne pas gêner les autres sites du VPS.
 services:
   postgres:
     image: postgres:16-alpine
@@ -38,7 +43,9 @@ services:
     networks: [internal]
 
   minio:
-    image: coollabsio/minio:latest
+    # Les images officielles minio/minio et minio/mc ne sont plus publiées sur
+    # Docker Hub ; coollabsio/minio les reconstruit (mc inclus). Version figée.
+    image: coollabsio/minio:RELEASE.2025-10-15T17-29-55Z
     restart: unless-stopped
     command: server /data --console-address ":9001"
     environment:
@@ -51,12 +58,14 @@ services:
       interval: 5s
       timeout: 5s
       retries: 10
-    networks: [internal]
-    # Servi publiquement en lecture seule par Caddy sur media.<domaine>
-    # (voir deploy/Caddyfile) — jamais exposé directement à l'hôte.
+    ports:
+      - "127.0.0.1:${KATIKATI_MINIO_PORT:-9100}:9000"
+    # edge : un réseau "internal" ne peut pas publier de port sur l'hôte.
+    networks: [internal, edge]
+    # Servi en lecture seule par Caddy sous https://<domaine>/<bucket>/.
 
   minio-init:
-    image: coollabsio/minio:latest
+    image: coollabsio/minio:RELEASE.2025-10-15T17-29-55Z
     depends_on:
       minio:
         condition: service_healthy
@@ -121,8 +130,10 @@ services:
       SMTP_PASSWORD: ${SMTP_PASSWORD:-}
       SMTP_FROM: ${SMTP_FROM:-}
       ALLOW_CONSOLE_PROVIDERS: ${ALLOW_CONSOLE_PROVIDERS:-false}
+    ports:
+      - "127.0.0.1:${KATIKATI_API_PORT:-4100}:4000"
     networks: [internal, edge]
-    # Caddy route api.<domaine> vers ce service (port 4000) et termine le TLS.
+    # Caddy route https://<domaine>/api/* et /socket.io/* vers ce service.
 
   web:
     build:
@@ -138,30 +149,10 @@ services:
       NODE_ENV: production
       NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL}
       S3_PUBLIC_BASE_URL: ${S3_PUBLIC_BASE_URL}
-    networks: [edge]
-    # Caddy route <domaine> vers ce service (port 3000).
-
-  # Reverse proxy + certificats HTTPS Let's Encrypt automatiques. Seul
-  # conteneur publié sur l'hôte (80/443).
-  caddy:
-    image: caddy:2.8-alpine
-    restart: unless-stopped
-    depends_on:
-      - web
-      - api
-      - minio
     ports:
-      - "80:80"
-      - "443:443"
-      - "443:443/udp"
-    environment:
-      DOMAIN: ${DOMAIN:?DOMAIN requis (ex. katikati.sn)}
-      ACME_EMAIL: ${ACME_EMAIL:?ACME_EMAIL requis (contact Let's Encrypt)}
-    volumes:
-      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
-      - caddy-data:/data
-      - caddy-config:/config
-    networks: [internal, edge]
+      - "127.0.0.1:${KATIKATI_WEB_PORT:-3100}:3000"
+    networks: [edge]
+    # Caddy route tout le reste de https://<domaine> vers ce service.
 
   # Données de référence (catégories, zones, points relais, paramètres,
   # CGU...) — idempotent (upserts). Lancé à la main, jamais au démarrage :
@@ -178,7 +169,7 @@ services:
     environment:
       DATABASE_URL: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}?schema=public
     working_dir: /repo/apps/api
-    command: ["node", "dist/prisma/seed.js"]
+    command: ["node", "dist-seed/seed.js"]
     networks: [internal]
 
 networks:
@@ -190,5 +181,3 @@ volumes:
   postgres-data:
   redis-data:
   minio-data:
-  caddy-data:
-  caddy-config:
