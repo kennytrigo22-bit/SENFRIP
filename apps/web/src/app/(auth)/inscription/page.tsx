@@ -71,7 +71,7 @@ export default function InscriptionPage() {
       <AuthShell
         title="Vérifiez votre email"
         subtitle="Encore une étape avant de démarrer."
-        image="/marketing/auth-inscription.jpg"
+        imageKey="auth-inscription"
       >
         <Alert variant="success">
           Compte créé. Un lien de vérification a été envoyé à <strong>{email}</strong>. Cliquez dessus pour
@@ -88,7 +88,7 @@ export default function InscriptionPage() {
     <AuthShell
       title="Créer un compte"
       subtitle="Achetez et vendez en toute confiance sur KatiKati."
-      image="/marketing/auth-inscription.jpg"
+      imageKey="auth-inscription"
     >
       <div className="rounded-card border border-border bg-surface p-6 shadow-soft">
         <div className="mb-5 flex gap-1 rounded-full bg-surface-soft p-1">
@@ -175,6 +175,16 @@ export default function InscriptionPage() {
                 {cguText ?? "Chargement..."}
               </div>
             )}
+            {/* Information obligatoire au moment de la collecte (loi
+                n° 2008-12) : à quoi servent les données et où lire le détail. */}
+            <p className="mt-2 text-xs text-muted">
+              Vos données servent à gérer votre compte et vos commandes. Pour en savoir plus et exercer vos
+              droits, consultez notre{" "}
+              <Link href="/legal/confidentialite" className="font-semibold underline">
+                politique de confidentialité
+              </Link>
+              .
+            </p>
           </div>
 
           <FieldError message={error ?? undefined} />

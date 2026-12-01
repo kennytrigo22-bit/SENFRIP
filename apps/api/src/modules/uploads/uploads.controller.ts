@@ -12,6 +12,8 @@ import { Throttle } from "@nestjs/throttler";
 import { randomUUID } from "crypto";
 import sharp from "sharp";
 import { JwtAuthGuard } from "../../common/guards/jwt-auth.guard";
+import { RolesGuard } from "../../common/guards/roles.guard";
+import { Roles } from "../../common/decorators/roles.decorator";
 import { CurrentUser, AuthenticatedUser } from "../../common/decorators/current-user.decorator";
 import { StorageService } from "../../storage/storage.service";
 import { ApiTags } from "@nestjs/swagger";
@@ -24,6 +26,9 @@ const MAX_AUDIO_SIZE_BYTES = 10 * 1024 * 1024;
 const MAX_DIMENSION_PX = 1600;
 const JPEG_QUALITY = 82;
 const AVATAR_SIZE_PX = 512;
+// Visuels du site (carrousel, logo...) : plus grands que les photos
+// d'articles car affichés en pleine largeur sur ordinateur.
+const SITE_IMAGE_MAX_DIMENSION_PX = 2400;
 
 // Plus strict que la limite globale (120/min) : chaque upload coûte du CPU
 // (recompression sharp) et de l'espace de stockage — sans ce plafond dédié,
@@ -119,6 +124,36 @@ export class UploadsController {
 
     const key = `avatars/${user.id}/${randomUUID()}.jpg`;
     const url = await this.storage.upload(key, compressed, "image/jpeg");
+    return { url };
+  }
+
+  // Images du site gérées par l'admin (logo, carrousel, pages de connexion).
+  // WebP plutôt que JPEG : garde la transparence d'un logo PNG. Préfixe
+  // site/ servi en lecture publique (voir minio-init).
+  @Post("site-image")
+  @UseGuards(RolesGuard)
+  @Roles("SUPER_ADMIN")
+  @UseInterceptors(FileInterceptor("file", { limits: { fileSize: MAX_FILE_SIZE_BYTES } }))
+  async uploadSiteImage(@UploadedFile() file: Express.Multer.File) {
+    if (!file) {
+      throw new BadRequestException("Aucune image envoyée.");
+    }
+    if (!ALLOWED_MIME_TYPES.includes(file.mimetype)) {
+      throw new BadRequestException("Format de fichier non supporté (JPEG, PNG ou WebP uniquement).");
+    }
+
+    const compressed = await sharp(file.buffer)
+      .rotate()
+      .resize({
+        width: SITE_IMAGE_MAX_DIMENSION_PX,
+        height: SITE_IMAGE_MAX_DIMENSION_PX,
+        fit: "inside",
+        withoutEnlargement: true,
+      })
+      .webp({ quality: 85 })
+      .toBuffer();
+
+    const url = await this.storage.upload(`site/${randomUUID()}.webp`, compressed, "image/webp");
     return { url };
   }
 

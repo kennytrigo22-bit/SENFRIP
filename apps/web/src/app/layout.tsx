@@ -9,6 +9,9 @@ import { PageShell } from "@/components/page-shell";
 import { AnalyticsTracker } from "@/components/analytics-tracker";
 import { CookieConsentBanner } from "@/components/cookie-consent-banner";
 import { ACCESS_COOKIE, REFRESH_COOKIE } from "@/lib/auth-cookies";
+import { fetchSiteContent } from "@/lib/site-content";
+import { SiteContentProvider } from "@/components/site-content-provider";
+import { KatyWidget } from "@/components/katy/katy-widget";
 
 // Police auto-hébergée (fichier variable dans src/fonts) plutôt que
 // next/font/google : évite toute dépendance réseau au démarrage — le
@@ -22,12 +25,22 @@ const hankenGrotesk = localFont({
   display: "swap",
 });
 
-export const metadata: Metadata = {
-  title: "KatiKati — Le carrefour de la seconde main",
-  description:
-    "Achetez et vendez vêtements, meubles, électronique et tout objet de seconde main partout au Sénégal.",
-  icons: { icon: "/logo-katikati-icon.png", apple: "/logo-katikati-icon.png" },
-};
+// Les icônes d'onglet viennent des fichiers favicon.ico, icon.png et
+// apple-icon.png de ce dossier (convention Next.js : versionnés, donc
+// rechargés par le navigateur à chaque changement).
+//
+// GOOGLE_SITE_VERIFICATION (lu au démarrage du serveur, sans rebuild) :
+// code de la balise meta donné par Google Search Console pour prouver la
+// propriété du site, exigé pour valider l'écran de connexion Google.
+export function generateMetadata(): Metadata {
+  const googleVerification = process.env.GOOGLE_SITE_VERIFICATION;
+  return {
+    title: "KatiKati — Le carrefour de la seconde main",
+    description:
+      "Achetez et vendez vêtements, meubles, électronique et tout objet de seconde main partout au Sénégal.",
+    ...(googleVerification ? { verification: { google: googleVerification } } : {}),
+  };
+}
 
 export const viewport: Viewport = {
   width: "device-width",
@@ -49,16 +62,20 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   const cookieStore = await cookies();
   const isAuthenticated =
     Boolean(cookieStore.get(ACCESS_COOKIE)?.value) || Boolean(cookieStore.get(REFRESH_COOKIE)?.value);
+  const siteContent = await fetchSiteContent();
 
   return (
     <html lang="fr" className={hankenGrotesk.variable} suppressHydrationWarning>
       <body>
         <ThemeProvider attribute="class" defaultTheme="system" enableSystem>
-          <AnalyticsTracker />
-          <Header isAuthenticated={isAuthenticated} />
-          <PageShell>{children}</PageShell>
-          <BottomNav isAuthenticated={isAuthenticated} />
-          <CookieConsentBanner />
+          <SiteContentProvider value={siteContent}>
+            <AnalyticsTracker />
+            <Header isAuthenticated={isAuthenticated} />
+            <PageShell>{children}</PageShell>
+            <BottomNav isAuthenticated={isAuthenticated} />
+            <KatyWidget />
+            <CookieConsentBanner />
+          </SiteContentProvider>
         </ThemeProvider>
       </body>
     </html>

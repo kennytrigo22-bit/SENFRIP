@@ -48,6 +48,8 @@ import { AdminUsersModule } from "./modules/admin-users/admin-users.module";
 import { TicketsModule } from "./modules/tickets/tickets.module";
 import { FeedbackModule } from "./modules/feedback/feedback.module";
 import { ExportsModule } from "./modules/exports/exports.module";
+import { SiteContentModule } from "./modules/site-content/site-content.module";
+import { AssistantModule } from "./modules/assistant/assistant.module";
 
 @Module({
   imports: [
@@ -108,6 +110,8 @@ import { ExportsModule } from "./modules/exports/exports.module";
     TicketsModule,
     FeedbackModule,
     ExportsModule,
+    SiteContentModule,
+    AssistantModule,
   ],
   providers: [
     {

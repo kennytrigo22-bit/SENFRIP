@@ -190,6 +190,15 @@ commande `sudo cp …` à lancer.
 > Corrige le code sur ton PC plutôt que directement sur le serveur. Un
 > fichier modifié sur le VPS bloque le `git pull` suivant.
 
+Quand une mise à jour ajoute des **données de référence** (nouveaux textes
+légaux, diapositives d'origine du carrousel…), relance aussi le seed. Il ne
+remplace jamais ce que tu as modifié dans l'admin :
+
+```bash
+docker compose -f docker-compose.prod.yml --profile seed build seed
+docker compose -f docker-compose.prod.yml --profile seed run --rm seed
+```
+
 ---
 
 ## 8. Sauvegardes
@@ -226,6 +235,44 @@ reçoit pas plus d'**1 SMS par minute et 5 par heure**.
 
 Pour passer à **Brevo** sans toucher au code : garde `EMAIL_PROVIDER=smtp` et
 mets `SMTP_HOST=smtp-relay.brevo.com`, avec les identifiants SMTP de Brevo.
+
+---
+
+## 9 bis. Assistante Katy
+
+Katy répond aux visiteurs sur les articles du site, uniquement à partir du
+catalogue et sans accès à Internet. On peut lui écrire ou lui parler : une
+question écrite reçoit une réponse écrite, une question parlée une réponse lue
+à voix haute.
+
+1. Crée une clé API sur **https://platform.claude.com** (Settings → API keys).
+   Dans Settings → Limits, fixe un **plafond de dépenses mensuel**.
+2. Dans le `.env` du serveur : `ANTHROPIC_API_KEY=ta_clé`.
+3. Relance `bash deploy/deploy.sh`.
+
+Sans clé, le bouton Katy n'apparaît simplement pas. Chaque visiteur est limité
+à 10 questions par minute.
+
+- **La voix** passe par le navigateur du visiteur (Chrome, Edge, Safari,
+  Android). Sur Firefox, le bouton micro est masqué et on peut seulement
+  écrire.
+- **Coût** : chaque question est facturée par Anthropic (quelques centimes
+  d'euro). Pour réduire la facture, tu peux mettre
+  `KATY_MODEL=claude-sonnet-5-5`, puis relancer le déploiement.
+
+---
+
+## 9 ter. Apparence du site et textes légaux
+
+- **Admin → Apparence du site** : pour remplacer le logo et les visuels des
+  pages de connexion et d'inscription, et pour gérer le carrousel de l'accueil
+  (ajouter, modifier, masquer, réordonner ou supprimer une diapositive). Les
+  changements apparaissent en moins d'une minute.
+- **Admin → CGU / CGV / Confidentialité** : pour modifier et publier les CGU,
+  les CGV acheteur et vendeur, et la politique de confidentialité.
+- ⚠️ **Avant l'ouverture au public**, remplace dans chacun de ces textes les
+  passages `[À COMPLÉTER]` : raison sociale, NINEA, RCCM, adresse, e-mail de
+  contact et numéro de déclaration à la CDP. Fais-les relire par un juriste.
 
 ---
 

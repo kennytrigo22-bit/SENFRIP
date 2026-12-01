@@ -135,6 +135,9 @@ enum CguCgvType {
   CGU
   CGV_VENDEUR
   CGV_ACHETEUR
+  // Document d'information (loi sénégalaise n° 2008-12 sur les données
+  // personnelles) : publié et versionné comme les CGU, jamais "accepté".
+  POLITIQUE_CONFIDENTIALITE
 }
 
 enum NotificationChannel {
@@ -1180,4 +1183,29 @@ model SiteFeedback {
 
   @@index([userId])
   @@index([category])
+}
+
+// Images du site modifiables depuis l'admin (logo, visuels des pages de
+// connexion/inscription...). Une clé absente = l'image d'origine embarquée
+// dans le site (apps/web/public) est utilisée.
+model SiteImage {
+  key       String   @id
+  url       String
+  updatedAt DateTime @updatedAt
+}
+
+// Diapositives du carrousel de la page d'accueil, gérées depuis l'admin.
+model HeroSlide {
+  id        String   @id @default(cuid())
+  imageUrl  String
+  title     String
+  subtitle  String
+  ctaLabel  String
+  ctaHref   String
+  sortOrder Int      @default(0)
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([isActive, sortOrder])
 }

@@ -24,6 +24,8 @@ const COLUMNS = [
     links: [
       { href: "/legal/conditions-utilisation", label: "Conditions d'utilisation" },
       { href: "/legal/conditions-vente", label: "Conditions de vente" },
+      { href: "/legal/conditions-vente-vendeur", label: "Conditions vendeurs" },
+      { href: "/legal/confidentialite", label: "Confidentialité" },
       { href: "/legal/cookies", label: "Cookies" },
     ],
   },

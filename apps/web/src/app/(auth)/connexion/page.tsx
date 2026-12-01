@@ -71,7 +71,7 @@ export default function ConnexionPage() {
     <AuthShell
       title="Bon retour parmi nous !"
       subtitle="Connectez-vous pour continuer vos achats et ventes."
-      image="/marketing/auth-connexion.jpg"
+      imageKey="auth-connexion"
     >
       <div className="rounded-card border border-border bg-surface p-6 shadow-soft">
         <div className="mb-5 flex gap-1 rounded-full bg-surface-soft p-1">

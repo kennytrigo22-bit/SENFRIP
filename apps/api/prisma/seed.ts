@@ -1,5 +1,7 @@
 import { PrismaClient, SystemParameterType, CguCgvType } from "@prisma/client";
 import { SystemParameterKey } from "@katikati/shared";
+import { POLITIQUE_CONFIDENTIALITE_V1 } from "./content/politique-confidentialite";
+import { CGU_V2, CGV_ACHETEUR_V2, CGV_VENDEUR_V2 } from "./content/cgu-cgv";
 
 const prisma = new PrismaClient();
 
@@ -320,32 +322,72 @@ async function seedSystemParameters() {
   }
 }
 
+// Textes juridiques de référence. Chaque version est créée si elle n'existe
+// pas, puis publiée UNIQUEMENT si aucune version n'est active pour ce type ou
+// si la version active est encore un texte provisoire « à compléter » : un
+// texte modifié depuis l'admin n'est jamais remplacé par le seed.
 async function seedCguCgv() {
   const versions = [
-    {
-      type: CguCgvType.CGU,
-      version: "1.0",
-      content: "Conditions Générales d'Utilisation de KatiKati — version initiale à compléter.",
-    },
-    {
-      type: CguCgvType.CGV_VENDEUR,
-      version: "1.0",
-      content: "Conditions Générales de Vente (vendeur) KatiKati — version initiale à compléter.",
-    },
-    {
-      type: CguCgvType.CGV_ACHETEUR,
-      version: "1.0",
-      content: "Conditions Générales de Vente (acheteur) KatiKati — version initiale à compléter.",
-    },
+    { type: CguCgvType.CGU, version: "2.0", content: CGU_V2 },
+    { type: CguCgvType.CGV_VENDEUR, version: "2.0", content: CGV_VENDEUR_V2 },
+    { type: CguCgvType.CGV_ACHETEUR, version: "2.0", content: CGV_ACHETEUR_V2 },
+    { type: CguCgvType.POLITIQUE_CONFIDENTIALITE, version: "1.0", content: POLITIQUE_CONFIDENTIALITE_V1 },
   ];
 
   for (const v of versions) {
-    await prisma.cguCgvVersion.upsert({
+    const seeded = await prisma.cguCgvVersion.upsert({
       where: { type_version: { type: v.type, version: v.version } },
       update: {},
-      create: { ...v, isActive: true, publishedAt: new Date() },
+      create: { ...v, isActive: false },
     });
+    const active = await prisma.cguCgvVersion.findFirst({ where: { type: v.type, isActive: true } });
+    if (!active || (active.id !== seeded.id && active.content.includes("version initiale à compléter"))) {
+      await prisma.$transaction([
+        prisma.cguCgvVersion.updateMany({ where: { type: v.type, isActive: true }, data: { isActive: false } }),
+        prisma.cguCgvVersion.update({ where: { id: seeded.id }, data: { isActive: true, publishedAt: new Date() } }),
+      ]);
+    }
   }
+}
+
+// Diapositives d'origine du carrousel (images embarquées dans le site), créées
+// une seule fois : ensuite, l'admin les modifie librement sans que le seed ne
+// les recrée.
+async function seedHeroSlides() {
+  if ((await prisma.heroSlide.count()) > 0) return;
+  const slides = [
+    {
+      imageUrl: "/marketing/hero-3.jpg",
+      title: "Donnez une seconde vie à vos affaires",
+      subtitle: "Vêtements, meubles, électronique... faites de la place et gagnez de l'argent.",
+      ctaLabel: "Vendre maintenant",
+      ctaHref: "/vendeur/publier",
+    },
+    {
+      imageUrl: "/marketing/hero-1.jpg",
+      title: "La seconde main qui vous ressemble",
+      subtitle: "Des pièces uniques choisies par notre communauté, chaque semaine.",
+      ctaLabel: "Découvrir",
+      ctaHref: "/",
+    },
+    {
+      imageUrl: "/marketing/hero-4.jpg",
+      title: "L'occasion, tout simplement",
+      subtitle: "Rejoignez des milliers d'acheteurs et de vendeurs au Sénégal.",
+      ctaLabel: "Rejoindre la communauté",
+      ctaHref: "/inscription",
+    },
+    {
+      imageUrl: "/marketing/hero-2.jpg",
+      title: "De bonnes affaires à petit prix",
+      subtitle: "Achetez des objets de qualité, sélectionnés avec soin.",
+      ctaLabel: "Explorer le catalogue",
+      ctaHref: "/",
+    },
+  ];
+  await prisma.heroSlide.createMany({
+    data: slides.map((slide, i) => ({ ...slide, sortOrder: i })),
+  });
 }
 
 async function main() {
@@ -355,6 +397,7 @@ async function main() {
   await seedCategories();
   await seedSystemParameters();
   await seedCguCgv();
+  await seedHeroSlides();
   // eslint-disable-next-line no-console
   console.log("Seed terminé avec succès.");
 }

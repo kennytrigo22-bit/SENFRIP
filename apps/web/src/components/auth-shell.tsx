@@ -1,6 +1,8 @@
 import Link from "next/link";
-import Image from "next/image";
 import type { ReactNode } from "react";
+import type { SiteImageKey } from "@katikati/shared";
+import { SiteFillImage } from "@/components/site-fill-image";
+import { SiteImg } from "@/components/site-content-provider";
 import { AuthBackdrop } from "@/components/auth-backdrop";
 import { BrandWordmark, BRAND_NAME, BRAND_TAGLINE } from "@/components/brand-wordmark";
 
@@ -8,12 +10,12 @@ export function AuthShell({
   title,
   subtitle,
   children,
-  image,
+  imageKey,
 }: {
   title: string;
   subtitle: string;
   children: ReactNode;
-  image?: string;
+  imageKey?: SiteImageKey;
 }) {
   return (
     <div className="flex min-h-screen w-full bg-bg">
@@ -21,11 +23,11 @@ export function AuthShell({
           logo. C'est le seul endroit où les deux couleurs se rencontrent
           en grand format. */}
       <div className="relative hidden w-1/2 flex-col justify-end overflow-hidden bg-gradient-to-br from-brand-800 via-brand-600 to-accent-500 p-12 text-white lg:flex">
-        {image ? (
+        {imageKey ? (
           <>
             {/* Visuel de fond, affiché seulement à partir de `lg` (le
                 conteneur est `hidden lg:flex`) et sur la moitié de l'écran. */}
-            <Image src={image} alt="" fill priority sizes="50vw" className="object-cover" />
+            <SiteFillImage imageKey={imageKey} sizes="50vw" />
             <div className="absolute inset-0 bg-gradient-to-t from-brand-900/92 via-brand-800/55 to-brand-600/15" />
           </>
         ) : (
@@ -48,9 +50,8 @@ export function AuthShell({
         <div className="relative w-full max-w-md">
           <div className="mb-6 flex flex-col items-center text-center">
             <Link href="/">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                src="/logo-katikati-icon.png"
+              <SiteImg
+                imageKey="logo"
                 alt={BRAND_NAME}
                 className="h-16 w-16 rounded-xl bg-white object-contain shadow-soft"
               />

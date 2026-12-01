@@ -1,15 +1,27 @@
 import { notFound } from "next/navigation";
 
-type LegalSlug = "conditions-utilisation" | "conditions-vente" | "cookies";
+type LegalSlug =
+  | "conditions-utilisation"
+  | "conditions-vente"
+  | "conditions-vente-vendeur"
+  | "confidentialite"
+  | "cookies";
 
-const AGREEMENT_TYPE_BY_SLUG: Partial<Record<LegalSlug, "CGU" | "CGV_ACHETEUR">> = {
+type AgreementType = "CGU" | "CGV_ACHETEUR" | "CGV_VENDEUR" | "POLITIQUE_CONFIDENTIALITE";
+
+// Textes publiés et versionnés depuis l'admin (CGU / CGV).
+const AGREEMENT_TYPE_BY_SLUG: Partial<Record<LegalSlug, AgreementType>> = {
   "conditions-utilisation": "CGU",
   "conditions-vente": "CGV_ACHETEUR",
+  "conditions-vente-vendeur": "CGV_VENDEUR",
+  confidentialite: "POLITIQUE_CONFIDENTIALITE",
 };
 
 const PAGE_TITLES: Record<LegalSlug, string> = {
   "conditions-utilisation": "Conditions Générales d'Utilisation",
-  "conditions-vente": "Conditions Générales de Vente",
+  "conditions-vente": "Conditions Générales de Vente — Acheteurs",
+  "conditions-vente-vendeur": "Conditions Générales de Vente — Vendeurs",
+  confidentialite: "Politique de confidentialité",
   cookies: "Politique de cookies",
 };
 
@@ -23,7 +35,7 @@ fonctionnement du site (connexion, achats, publication d'articles).
 Vous pouvez à tout moment effacer les cookies stockés par KatiKati depuis les réglages de votre
 navigateur.`;
 
-async function getActiveAgreement(type: "CGU" | "CGV_ACHETEUR") {
+async function getActiveAgreement(type: AgreementType) {
   const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/agreements/active/${type}`, {
     cache: "no-store",
   });

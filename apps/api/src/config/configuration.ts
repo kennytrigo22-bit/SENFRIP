@@ -40,6 +40,11 @@ export default () => ({
     password: process.env.SMTP_PASSWORD,
     from: process.env.SMTP_FROM,
   },
+  // Assistante Katy (Claude). Sans clé, Katy est simplement désactivée.
+  assistant: {
+    apiKey: process.env.ANTHROPIC_API_KEY,
+    model: process.env.KATY_MODEL ?? "claude-opus-5-5",
+  },
   providers: {
     sms: process.env.SMS_PROVIDER ?? "console",
     email: process.env.EMAIL_PROVIDER ?? "console",

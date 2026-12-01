@@ -22,6 +22,7 @@ import {
   Bookmark,
   Ruler,
   Rocket,
+  ImageIcon,
   type LucideIcon,
 } from "lucide-react";
 
@@ -212,9 +213,16 @@ export const ADMIN_NAV_GROUPS: AdminNavGroup[] = [
         superAdminOnly: true,
       },
       {
+        href: "/admin/apparence",
+        label: "Apparence du site",
+        desc: "Logo, images et carrousel de l'accueil",
+        icon: ImageIcon,
+        superAdminOnly: true,
+      },
+      {
         href: "/admin/cgu-cgv",
-        label: "CGU / CGV",
-        desc: "Versionner et publier les conditions",
+        label: "CGU / CGV / Confidentialité",
+        desc: "Versionner et publier les textes légaux",
         icon: FileText,
         superAdminOnly: true,
       },

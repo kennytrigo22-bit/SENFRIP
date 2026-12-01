@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { SiteImg } from "@/components/site-content-provider";
 import { usePathname } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
 import { Home, Search, CirclePlus, ShoppingBag, LogIn } from "lucide-react";
@@ -30,9 +31,8 @@ function Logo({ className }: { className?: string }) {
           l'assume en tuile blanche arrondie, comme la déclinaison "app icon"
           de la planche de logo. Invisible sur l'en-tête clair, lisible en
           mode sombre au lieu d'un rectangle blanc brut. */}
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img
-        src="/logo-katikati-icon.png"
+      <SiteImg
+        imageKey="logo"
         alt=""
         className="h-7 w-7 flex-shrink-0 rounded-md bg-white object-contain"
       />

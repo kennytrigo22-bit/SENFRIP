@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { SiteImg } from "@/components/site-content-provider";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
@@ -114,7 +115,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
       <header className="sticky top-0 z-20 flex items-center justify-between border-b border-border bg-surface px-4 py-3 lg:px-8">
         <Link href="/admin" className="flex items-center gap-2 font-heading text-lg font-extrabold text-ink">
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/logo-katikati-icon.png" alt="" className="h-7 w-7 rounded-md bg-white object-contain" />
+          <SiteImg imageKey="logo" alt="" className="h-7 w-7 rounded-md bg-white object-contain" />
           Back-office
           {isGestionnaire && (
             <span className="rounded-full bg-brand-50 px-2.5 py-1 text-[11px] font-bold uppercase tracking-wide text-brand-700 dark:bg-brand-900/30 dark:text-brand-300">

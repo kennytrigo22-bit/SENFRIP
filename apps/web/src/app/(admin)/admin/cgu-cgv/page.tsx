@@ -10,12 +10,13 @@ import { Alert } from "@/components/ui/alert";
 import { PageHeader } from "@/components/page-header";
 import { apiProxy, ApiError } from "@/lib/api";
 
-type CguCgvType = "CGU" | "CGV_VENDEUR" | "CGV_ACHETEUR";
+type CguCgvType = "CGU" | "CGV_VENDEUR" | "CGV_ACHETEUR" | "POLITIQUE_CONFIDENTIALITE";
 
 const TYPE_LABELS: Record<CguCgvType, string> = {
   CGU: "CGU",
   CGV_VENDEUR: "CGV Vendeur",
   CGV_ACHETEUR: "CGV Acheteur",
+  POLITIQUE_CONFIDENTIALITE: "Confidentialité",
 };
 
 const selectClass =
