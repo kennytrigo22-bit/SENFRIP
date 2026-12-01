@@ -6,7 +6,6 @@ import Link from "next/link";
 import { UserPlus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input, Label, FieldError } from "@/components/ui/input";
-import { Alert } from "@/components/ui/alert";
 import { AuthShell } from "@/components/auth-shell";
 import { PhoneField } from "@/components/phone-field";
 import { GoogleIcon } from "@/components/google-icon";
@@ -29,7 +28,6 @@ export default function InscriptionPage() {
   const [showCgu, setShowCgu] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
-  const [emailSent, setEmailSent] = useState(false);
 
   useEffect(() => {
     apiPublic("/agreements/active/CGU")
@@ -54,34 +52,18 @@ export default function InscriptionPage() {
           acceptCgu,
         }),
       });
+      // On enchaîne directement sur la saisie des codes reçus : SMS puis
+      // e-mail pour une inscription par téléphone, e-mail seul sinon.
       if (method === "phone") {
-        router.push(`/verification?phone=${encodeURIComponent(phone)}`);
+        router.push(`/verification?phone=${encodeURIComponent(phone)}&email=${encodeURIComponent(email)}`);
       } else {
-        setEmailSent(true);
+        router.push(`/verification-email?email=${encodeURIComponent(email)}`);
       }
     } catch (err) {
       setError(err instanceof ApiError ? err.message : "Une erreur est survenue.");
     } finally {
       setLoading(false);
     }
-  }
-
-  if (emailSent) {
-    return (
-      <AuthShell
-        title="Vérifiez votre email"
-        subtitle="Encore une étape avant de démarrer."
-        imageKey="auth-inscription"
-      >
-        <Alert variant="success">
-          Compte créé. Un lien de vérification a été envoyé à <strong>{email}</strong>. Cliquez dessus pour
-          activer votre compte.
-        </Alert>
-        <Link href="/connexion" className="mt-4 block text-center text-sm font-semibold text-brand-600">
-          Retour à la connexion
-        </Link>
-      </AuthShell>
-    );
   }
 
   return (

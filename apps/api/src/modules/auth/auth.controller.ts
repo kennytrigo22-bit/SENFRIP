@@ -7,6 +7,7 @@ import { RegisterDto } from "./dto/register.dto";
 import { LoginDto } from "./dto/login.dto";
 import { VerifyPhoneDto } from "./dto/verify-phone.dto";
 import { VerifyEmailDto } from "./dto/verify-email.dto";
+import { VerifyEmailCodeDto } from "./dto/verify-email-code.dto";
 import { ResendPhoneOtpDto } from "./dto/resend-phone-otp.dto";
 import { ResendEmailVerificationDto } from "./dto/resend-email-verification.dto";
 import { RefreshTokenDto } from "./dto/refresh-token.dto";
@@ -59,6 +60,12 @@ export class AuthController {
   @Post("verify-email")
   verifyEmail(@Body() dto: VerifyEmailDto) {
     return this.authService.verifyEmail(dto);
+  }
+
+  @Throttle(SENSITIVE_THROTTLE)
+  @Post("verify-email-code")
+  verifyEmailCode(@Body() dto: VerifyEmailCodeDto) {
+    return this.authService.verifyEmailCode(dto);
   }
 
   @Throttle(SENSITIVE_THROTTLE)

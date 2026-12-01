@@ -13,6 +13,7 @@ import { getPostLoginRedirectPath } from "@/lib/post-login-redirect";
 function VerificationForm() {
   const params = useSearchParams();
   const phone = params.get("phone") ?? "";
+  const email = params.get("email");
   const [code, setCode] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [info, setInfo] = useState<string | null>(null);
@@ -37,6 +38,9 @@ function VerificationForm() {
           }),
         });
         window.location.href = await getPostLoginRedirectPath();
+      } else if (email) {
+        // Numéro vérifié, reste l'e-mail : page de saisie du code e-mail.
+        window.location.href = `/verification-email?email=${encodeURIComponent(email)}`;
       } else {
         setInfo(result.message);
       }

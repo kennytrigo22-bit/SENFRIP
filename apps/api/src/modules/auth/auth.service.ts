@@ -6,7 +6,9 @@ import {
   HttpStatus,
   Inject,
   Injectable,
+  Logger,
   NotFoundException,
+  ServiceUnavailableException,
   UnauthorizedException,
 } from "@nestjs/common";
 import { JwtService } from "@nestjs/jwt";
@@ -33,6 +35,7 @@ import { RegisterDto } from "./dto/register.dto";
 import { LoginDto } from "./dto/login.dto";
 import { VerifyPhoneDto } from "./dto/verify-phone.dto";
 import { VerifyEmailDto } from "./dto/verify-email.dto";
+import { VerifyEmailCodeDto } from "./dto/verify-email-code.dto";
 import { ResendPhoneOtpDto } from "./dto/resend-phone-otp.dto";
 import { ResendEmailVerificationDto } from "./dto/resend-email-verification.dto";
 import { RefreshTokenDto } from "./dto/refresh-token.dto";
@@ -53,6 +56,8 @@ interface TokenPair {
 
 @Injectable()
 export class AuthService {
+  private readonly logger = new Logger(AuthService.name);
+
   constructor(
     private readonly prisma: PrismaService,
     private readonly jwtService: JwtService,
@@ -88,8 +93,21 @@ export class AuthService {
 
     await this.agreementsService.accept(user.id, CguCgvType.CGU, ipAddress);
 
-    if (dto.phone) await this.sendPhoneOtp(user.id, dto.phone);
-    await this.sendEmailVerificationLink(user.id, dto.email);
+    // Sans code SMS ni lien e-mail, le compte ne pourrait jamais être activé
+    // et bloquerait le numéro et l'e-mail (« déjà utilisé ») : en cas d'échec
+    // d'envoi, on annule l'inscription (codes et acceptation CGU supprimés
+    // en cascade) pour que la personne puisse simplement réessayer.
+    try {
+      if (dto.phone) await this.sendPhoneOtp(user.id, dto.phone);
+      await this.sendEmailVerificationCode(user.id, dto.email);
+    } catch (error) {
+      await this.prisma.user.delete({ where: { id: user.id } }).catch(() => undefined);
+      if (error instanceof HttpException) throw error;
+      this.logger.error(`Inscription annulée, envoi de la vérification impossible : ${(error as Error).message}`);
+      throw new ServiceUnavailableException(
+        "Nous n'avons pas pu vous envoyer le code de vérification, votre compte n'a donc pas été créé. Réessayez dans quelques minutes.",
+      );
+    }
 
     return {
       userId: user.id,
@@ -150,8 +168,8 @@ export class AuthService {
     if (existing && existing.id !== userId) {
       throw new ConflictException("Cet email est déjà utilisé par un autre compte.");
     }
-    await this.sendEmailVerificationLink(userId, newEmail);
-    return { message: "Un lien de vérification a été envoyé au nouvel email." };
+    await this.sendEmailVerificationCode(userId, newEmail);
+    return { message: "Un code de vérification a été envoyé au nouvel email." };
   }
 
   // --------------------------------------------------------------------
@@ -162,10 +180,33 @@ export class AuthService {
     const user = await this.prisma.user.findUnique({ where: { email: dto.email } });
     if (!user) throw new NotFoundException("Aucun compte associé à cet email.");
     if (user.emailVerifiedAt) throw new BadRequestException("Cet email est déjà vérifié.");
-    await this.sendEmailVerificationLink(user.id, dto.email);
-    return { message: "Un nouveau lien de vérification a été envoyé par email." };
+    await this.sendEmailVerificationCode(user.id, dto.email);
+    return { message: "Un nouveau code de vérification a été envoyé par email." };
   }
 
+  // Code à 6 chiffres reçu par e-mail, saisi sur la page affichée juste
+  // après l'inscription (ou pré-rempli par le lien du même e-mail). Même
+  // logique que verifyPhone : recherche par cible (couvre aussi un
+  // changement d'e-mail en cours) et nombre d'essais limité.
+  async verifyEmailCode(dto: VerifyEmailCodeDto) {
+    const email = dto.email.trim().toLowerCase();
+    const pending = await this.prisma.otpCode.findFirst({
+      where: { target: { equals: email, mode: "insensitive" }, purpose: OtpPurpose.EMAIL_VERIFICATION, consumedAt: null },
+      orderBy: { createdAt: "desc" },
+    });
+    if (!pending) throw new BadRequestException(GENERIC_INVALID_CODE);
+
+    const otp = await this.consumeOtp(pending.userId, OtpPurpose.EMAIL_VERIFICATION, dto.code);
+    if (!otp) throw new BadRequestException(GENERIC_INVALID_CODE);
+
+    const updated = await this.prisma.user.update({
+      where: { id: otp.userId },
+      data: { email: otp.target, emailVerifiedAt: new Date() },
+    });
+    return this.buildVerificationResult(updated);
+  }
+
+  // Ancien lien (jeton opaque) des e-mails envoyés avant le passage au code.
   async verifyEmail(dto: VerifyEmailDto) {
     const codeHash = hashCode(dto.token);
     const otp = await this.prisma.otpCode.findFirst({
@@ -374,23 +415,33 @@ export class AuthService {
     );
   }
 
-  private async sendEmailVerificationLink(userId: string, email: string) {
-    const token = generateOpaqueToken();
+  private async sendEmailVerificationCode(userId: string, email: string) {
+    const code = generateNumericOtp();
     await this.prisma.otpCode.create({
       data: {
         userId,
         purpose: OtpPurpose.EMAIL_VERIFICATION,
         target: email,
-        codeHash: hashCode(token),
+        codeHash: hashCode(code),
         expiresAt: new Date(Date.now() + EMAIL_VERIFICATION_TTL_MS),
       },
     });
-    const link = `${this.config.get<string>("webAppUrl")}/verification-email?token=${token}`;
+    // Le lien pré-remplit la page de saisie avec ce même code : il ne donne
+    // pas plus de droits que le code lui-même (même limite d'essais).
+    const link = `${this.config.get<string>("webAppUrl")}/verification-email?email=${encodeURIComponent(email)}&code=${code}`;
     await this.emailProvider.send({
       to: email,
-      subject: "Vérifiez votre email KatiKati",
-      html: `<p>Cliquez sur le lien suivant pour vérifier votre email : <a href="${link}">${link}</a></p>`,
-      text: link,
+      subject: `${code} est votre code de vérification KatiKati`,
+      html: `<p>Bonjour,</p>
+<p>Voici votre code de vérification KatiKati :</p>
+<p style="font-size:28px;font-weight:bold;letter-spacing:6px;margin:16px 0">${code}</p>
+<p>Saisissez-le sur la page de vérification, ou cliquez sur ce lien : <a href="${link}">vérifier mon adresse e-mail</a>.</p>
+<p>Ce code est valable 24 heures. Si vous n'avez pas créé de compte KatiKati, ignorez ce message.</p>`,
+      text: `Votre code de vérification KatiKati : ${code}
+
+Ou cliquez sur ce lien : ${link}
+
+Ce code est valable 24 heures.`,
     });
   }
 
@@ -494,7 +545,7 @@ export class AuthService {
         fullyVerified: false,
         message: user.emailVerifiedAt
           ? "Email vérifié. Validez maintenant le code reçu par SMS pour activer votre compte."
-          : "Vérification enregistrée. Cliquez sur le lien reçu par email pour activer votre compte.",
+          : "Numéro vérifié. Saisissez maintenant le code reçu par e-mail pour activer votre compte.",
       };
     }
     const tokens = await this.issueTokenPair(user.id, user.isAdmin, user.adminRole);

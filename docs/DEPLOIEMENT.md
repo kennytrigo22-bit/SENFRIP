@@ -308,5 +308,7 @@ Caddy commun.
 | Le build est tué (`Killed`, code 137) | Manque de RAM : vérifier le swap (`swapon --show`), puis relancer |
 | Photos cassées | `S3_PUBLIC_BASE_URL` doit valoir `https://katikati.cabinet-aclog.com/katikati-photos`, puis relancer `deploy.sh` (la valeur est figée dans le site au build) |
 | SMS non reçus | `logs api \| grep -i dexchange` : 401 = clé invalide, 400 = solde insuffisant, 403 = signature non validée |
-| E-mails non reçus / en spam | `logs api` ; vérifier SPF/DKIM de `cabinet-aclog.com` dans cPanel (Email Deliverability) |
+| E-mails non reçus | `docker compose -f docker-compose.prod.yml logs api \| grep -i smtp` : au démarrage, « Connexion SMTP OK » ou la cause de l'échec. `SMTP_FROM` doit utiliser **exactement** l'adresse de `SMTP_USER` |
+| Comptes créés mais jamais activés | `bash deploy/delete-unverified-users.sh` (tous) ou `bash deploy/delete-unverified-users.sh adresse@email.com` (un seul), avec confirmation |
+| E-mails en spam | `logs api` ; vérifier SPF/DKIM de `cabinet-aclog.com` dans cPanel (Email Deliverability) |
 | `git pull` refuse | Un fichier a été modifié sur le serveur : `git stash`, puis relancer |

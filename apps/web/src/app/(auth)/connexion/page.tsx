@@ -23,10 +23,34 @@ export default function ConnexionPage() {
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+  // Compte créé mais pas encore vérifié : on propose de renvoyer le lien
+  // (e-mail) ou de saisir le code (SMS) plutôt que de laisser bloqué.
+  const [unverified, setUnverified] = useState(false);
+  const [resendInfo, setResendInfo] = useState<string | null>(null);
+  const [resending, setResending] = useState(false);
+
+  async function resendEmailLink() {
+    setResending(true);
+    setResendInfo(null);
+    try {
+      const result = await apiPublic("/auth/resend-email-verification", {
+        method: "POST",
+        body: JSON.stringify({ email }),
+      });
+      setResendInfo(result.message);
+      window.location.href = `/verification-email?email=${encodeURIComponent(email)}`;
+    } catch (err) {
+      setResendInfo(err instanceof ApiError ? err.message : "Une erreur est survenue.");
+    } finally {
+      setResending(false);
+    }
+  }
 
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
     setError(null);
+    setUnverified(false);
+    setResendInfo(null);
     setLoading(true);
     try {
       const identifier = method === "phone" ? phone.trim() : email;
@@ -60,6 +84,7 @@ export default function ConnexionPage() {
           : await getPostLoginRedirectPath();
     } catch (err) {
       setError(err instanceof ApiError ? err.message : "Une erreur est survenue.");
+      setUnverified(err instanceof ApiError && err.status === 403 && err.message.includes("non vérifié"));
     } finally {
       setLoading(false);
     }
@@ -140,6 +165,37 @@ export default function ConnexionPage() {
           </div>
 
           <FieldError message={error ?? undefined} />
+          {unverified && (
+            <div className="rounded-2xl bg-surface-soft p-3 text-sm text-ink">
+              {method === "email" ? (
+                <>
+                  <p>Votre adresse e-mail n&apos;est pas encore vérifiée.</p>
+                  <button
+                    type="button"
+                    onClick={resendEmailLink}
+                    disabled={resending}
+                    className="mt-1 font-semibold text-brand-600 underline disabled:opacity-50"
+                  >
+                    {resending ? "Envoi..." : "Recevoir un nouveau code par e-mail"}
+                  </button>
+                </>
+              ) : (
+                <>
+                  <p>
+                    Saisissez le code reçu par SMS :{" "}
+                    <Link href={`/verification?phone=${encodeURIComponent(phone.trim())}`} className="font-semibold text-brand-600 underline">
+                      vérifier mon numéro
+                    </Link>
+                    .
+                  </p>
+                  <p className="mt-1 text-muted">
+                    Pour recevoir un nouveau code de vérification par e-mail, choisissez l&apos;onglet « Email » ci-dessus.
+                  </p>
+                </>
+              )}
+              {resendInfo && <p className="mt-2 text-muted">{resendInfo}</p>}
+            </div>
+          )}
 
           <Button type="submit" className="w-full gap-2" size="lg" loading={loading}>
             Se connecter
