@@ -43,4 +43,4 @@ EXPOSE 4000
 ENV API_PORT=4000
 # Applique les migrations en attente puis démarre l'API — la base doit être
 # joignable au démarrage du conteneur (dépendance déclarée dans compose).
-CMD ["sh", "-c", "npx prisma migrate deploy && node dist/main.js"]
+CMD ["sh", "-c", "node_modules/.bin/prisma migrate deploy && node dist/main.js"]
