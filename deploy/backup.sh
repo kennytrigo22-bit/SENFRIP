@@ -3,7 +3,7 @@
 # Ce script conserve 3 jours en local, et peut envoyer une copie hors du VPS
 # (Google Drive via rclone, voir DEPLOIEMENT.md). Il prévient par e-mail et
 # Telegram : sauvegarde réussie (avec l'espace occupé), anciennes sauvegardes
-# supprimées, et échec.
+# supprimées, échec de la copie sur le Drive, et échec complet.
 # Planifié par cron (crontab -e de l'utilisateur kenny) :
 #   30 2 * * * bash /home/kenny/katikati/deploy/backup.sh >> /home/kenny/backups/backup.log 2>&1
 set -euo pipefail
@@ -62,7 +62,7 @@ notify() {
   fi
 }
 
-# Échec à n'importe quelle étape : alerte avec l'étape en cause.
+# Échec d'une étape de la sauvegarde locale : alerte avec l'étape en cause.
 STEP="préparation"
 on_error() {
   notify "❌ Sauvegarde KatiKati ÉCHOUÉE" \
@@ -91,35 +91,66 @@ LOCAL_DELETED="$(find "$BACKUP_DIR" \( -name 'db_*.dump' -o -name 'photos_*.tar.
 LOCAL_TOTAL="$(human_size "$(dir_bytes "$BACKUP_DIR")")"
 echo "[$STAMP] Sauvegarde locale OK ($LOCAL_TOTAL au total)"
 
+# La sauvegarde locale est faite : à partir d'ici, un problème avec le Drive
+# fait l'objet d'une alerte dédiée, sans annoncer un échec complet.
+trap - ERR
+
 # Copie hors du VPS (facultative) avec rclone, par ex. vers Google Drive :
 # BACKUP_RCLONE_REMOTE dans le .env (ex. katikati-chiffre: ou gdrive:KatiKati).
 # Voir DEPLOIEMENT.md, « Copie sur Google Drive ».
 REMOTE="$(env_get BACKUP_RCLONE_REMOTE)"
 REMOTE_DELETED=""
 REMOTE_TOTAL=""
+REMOTE_ERROR=""
+REMOTE_WARNING=""
+RCLONE_LOG="$(mktemp)"
+run_rclone() { rclone "$@" 2>>"$RCLONE_LOG"; }
+
 if [[ -n "$REMOTE" ]]; then
   REMOTE_KEEP_DAYS="$(env_get BACKUP_REMOTE_KEEP_DAYS)"
   REMOTE_KEEP_DAYS="${REMOTE_KEEP_DAYS:-3}"
-  if ! command -v rclone >/dev/null; then
-    STEP="rclone non installé"
-    echo "[$STAMP] ERREUR : BACKUP_RCLONE_REMOTE est défini mais rclone n'est pas installé."
-    false
-  fi
-  STEP="envoi vers $REMOTE"
-  echo "[$STAMP] Envoi vers $REMOTE"
-  rclone copy "$BACKUP_DIR/db_$STAMP.dump" "$REMOTE" --retries 5
-  rclone copy "$BACKUP_DIR/photos_$STAMP.tar.gz" "$REMOTE" --retries 5
-  STEP="suppression des anciennes sauvegardes sur $REMOTE"
-  # Rotation distante : liste puis supprime ce qui dépasse REMOTE_KEEP_DAYS.
   FILTERS=(--min-age "${REMOTE_KEEP_DAYS}d" --include 'db_*.dump' --include 'photos_*.tar.gz')
-  REMOTE_DELETED="$(rclone lsf "$REMOTE" "${FILTERS[@]}")"
-  if [[ -n "$REMOTE_DELETED" ]]; then rclone delete "$REMOTE" "${FILTERS[@]}"; fi
-  REMOTE_BYTES="$(rclone size "$REMOTE" --json | sed -E 's/.*"bytes":([0-9]+).*/\1/')"
-  REMOTE_TOTAL="$(human_size "$REMOTE_BYTES")"
-  echo "[$STAMP] Copie distante OK ($REMOTE_TOTAL sur $REMOTE, conservation : $REMOTE_KEEP_DAYS jours)"
-fi
+  echo "[$STAMP] Envoi vers $REMOTE"
+  if ! command -v rclone >/dev/null; then
+    REMOTE_ERROR="rclone n'est pas installé sur le serveur."
+  elif ! run_rclone copy "$BACKUP_DIR/db_$STAMP.dump" "$REMOTE" --retries 5 \
+    || ! run_rclone copy "$BACKUP_DIR/photos_$STAMP.tar.gz" "$REMOTE" --retries 5; then
+    REMOTE_ERROR="l'envoi des fichiers du jour a échoué."
+  elif ! REMOTE_DELETED="$(run_rclone lsf "$REMOTE" "${FILTERS[@]}")"; then
+    REMOTE_DELETED=""
+    REMOTE_ERROR="les fichiers du jour sont envoyés, mais impossible de lister les anciennes sauvegardes."
+  elif [[ -n "$REMOTE_DELETED" ]] && ! run_rclone delete "$REMOTE" "${FILTERS[@]}"; then
+    REMOTE_DELETED=""
+    REMOTE_ERROR="les fichiers du jour sont envoyés, mais la suppression des anciennes sauvegardes a échoué."
+  elif REMOTE_JSON="$(run_rclone size "$REMOTE" --json)"; then
+    REMOTE_TOTAL="$(human_size "$(sed -E 's/.*"bytes":([0-9]+).*/\1/' <<< "$REMOTE_JSON")")"
+  fi
 
-trap - ERR
+  # rclone prévient quand l'identifiant Google partagé arrive en fin de vie.
+  if grep -q "being retired" "$RCLONE_LOG"; then
+    REMOTE_WARNING="⚠️ rclone : l'identifiant Google partagé va être retiré. Crée ton propre client_id (DEPLOIEMENT.md, § 8 bis)."
+  fi
+
+  if [[ -n "$REMOTE_ERROR" ]]; then
+    echo "[$STAMP] ERREUR Drive : $REMOTE_ERROR"
+    cat "$RCLONE_LOG"
+    # Dernières erreurs de rclone, sans < > qui casseraient le HTML de Telegram.
+    DETAIL="$(grep -E "ERROR|Failed|error|denied|token" "$RCLONE_LOG" | tail -3 | sed 's/</‹/g; s/>/›/g' || true)"
+    ALERT_LINES=(
+      "La sauvegarde sur le VPS est faite, mais pas la copie sur $REMOTE :"
+      "<b>$REMOTE_ERROR</b>"
+    )
+    if [[ -n "$DETAIL" ]]; then
+      ALERT_LINES+=("Détail :")
+      while IFS= read -r line; do ALERT_LINES+=("   $line"); done <<< "$DETAIL"
+    fi
+    ALERT_LINES+=("Test sur le serveur : rclone lsd ${REMOTE%%:*}:")
+    notify "☁️ Échec de la copie KatiKati sur Google Drive" "${ALERT_LINES[@]}"
+  else
+    echo "[$STAMP] Copie distante OK ($REMOTE_TOTAL sur $REMOTE, conservation : $REMOTE_KEEP_DAYS jours)"
+  fi
+fi
+rm -f "$RCLONE_LOG"
 
 # Notification de réussite, avec l'espace occupé.
 SUCCESS_LINES=(
@@ -128,8 +159,14 @@ SUCCESS_LINES=(
   "💾 Total sauvegardes sur le VPS : <b>$LOCAL_TOTAL</b>"
 )
 if [[ -n "$REMOTE_TOTAL" ]]; then SUCCESS_LINES+=("☁️ Total sur le Drive : <b>$REMOTE_TOTAL</b>"); fi
+if [[ -n "$REMOTE_ERROR" ]]; then SUCCESS_LINES+=("☁️ Drive : <b>copie en échec</b> (voir l'alerte dédiée)"); fi
+if [[ -n "$REMOTE_WARNING" ]]; then SUCCESS_LINES+=("$REMOTE_WARNING"); fi
 SUCCESS_LINES+=("📦 Disque du VPS : $(df -h --output=used,size,pcent / | awk 'NR==2 {print $1 " utilisés sur " $2 " (" $3 ")"}')")
-notify "✅ Sauvegarde KatiKati réussie" "${SUCCESS_LINES[@]}"
+if [[ -n "$REMOTE_ERROR" ]]; then
+  notify "✅ Sauvegarde KatiKati réussie sur le VPS (Drive en échec)" "${SUCCESS_LINES[@]}"
+else
+  notify "✅ Sauvegarde KatiKati réussie" "${SUCCESS_LINES[@]}"
+fi
 
 # Notification de suppression des anciennes sauvegardes (seulement s'il y en a).
 if [[ -n "$LOCAL_DELETED" || -n "$REMOTE_DELETED" ]]; then
@@ -146,3 +183,7 @@ if [[ -n "$LOCAL_DELETED" || -n "$REMOTE_DELETED" ]]; then
   if [[ -n "$REMOTE_DELETED" ]]; then add_deleted "☁️ Drive" "$REMOTE_DELETED"; fi
   notify "🧹 Anciennes sauvegardes KatiKati supprimées" "${DELETE_LINES[@]}"
 fi
+
+# Code de sortie non nul si le Drive a échoué : visible par les outils qui
+# surveillent les tâches cron.
+if [[ -n "$REMOTE_ERROR" ]]; then exit 1; fi

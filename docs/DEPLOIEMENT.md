@@ -255,7 +255,33 @@ Google se fait depuis ton PC.
   Sans eux, aucune sauvegarde ne pourra être restaurée (si le VPS disparaît,
   la configuration rclone disparaît avec lui).
 
+**Retrouver les deux mots de passe plus tard** (rclone les garde masqués,
+mais réversibles, dans sa configuration) :
+```bash
+rclone reveal "$(rclone config show katikati-chiffre | awk -F' = ' '/^password =/{print $2}')"; echo
+rclone reveal "$(rclone config show katikati-chiffre | awk -F' = ' '/^password2 =/{print $2}')"; echo
+```
+La 1ʳᵉ ligne affiche le mot de passe, la 2ᵉ le « salt ». Copie-les dans ton
+gestionnaire de mots de passe, puis efface l'écran (`clear`).
+
 Vérifie la connexion : `rclone lsd gdrive:` (liste tes dossiers Drive).
+
+**Plus tard : ton propre identifiant Google** (l'identifiant partagé de rclone
+sera retiré courant 2026 ; une alerte le rappelle dans le message de
+sauvegarde) :
+1. Google Cloud, projet katikati → *API et services* → *Bibliothèque* →
+   **Google Drive API** → Activer.
+2. *Google Auth Platform* → **Clients** → Créer un client, type
+   **Application de bureau** → note l'ID client et le code secret.
+3. *Google Auth Platform* → **Audience** : l'application doit être **En
+   production** (en mode Test, l'accès expire au bout de 7 jours).
+4. Sur le VPS :
+   ```bash
+   rclone config update gdrive client_id TON_ID_CLIENT client_secret TON_CODE_SECRET
+   rclone config reconnect gdrive:
+   ```
+   Réponds `n` au navigateur automatique, lance la commande
+   `rclone authorize …` affichée sur ton PC, puis recolle le jeton.
 
 **4. Activer l'envoi** : dans le `.env` du serveur, ajoute
 ```
@@ -277,7 +303,9 @@ Chaque sauvegarde envoie un message :
   sauvegardes sur le VPS et sur le Drive, remplissage du disque ;
 - 🧹 **suppression** des sauvegardes de plus de 3 jours : liste des fichiers
   supprimés sur le VPS et sur le Drive (seulement s'il y en a) ;
-- ❌ **échec** : l'étape qui a échoué (base, photos, envoi Drive…).
+- ☁️ **copie sur le Drive en échec** : alerte dédiée avec la cause (jeton
+  expiré, Drive plein…), la sauvegarde sur le VPS restant faite ;
+- ❌ **échec de la sauvegarde** : l'étape qui a échoué (base, photos…).
 
 Réglages dans le `.env` du serveur :
 ```
