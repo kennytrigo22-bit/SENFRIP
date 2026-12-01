@@ -270,6 +270,32 @@ chiffrement. Pour lister les sauvegardes en clair : `rclone ls katikati-chiffre:
 > gratuit (15 Go), surveille l'espace et baisse `BACKUP_REMOTE_KEEP_DAYS` si
 > les photos deviennent volumineuses.
 
+### 8 ter. Notifications des sauvegardes (e-mail et Telegram)
+
+Chaque sauvegarde envoie un message :
+- ✅ **réussite** : taille de la base et des photos, espace total des
+  sauvegardes sur le VPS et sur le Drive, remplissage du disque ;
+- 🧹 **suppression** des sauvegardes de plus de 3 jours : liste des fichiers
+  supprimés sur le VPS et sur le Drive (seulement s'il y en a) ;
+- ❌ **échec** : l'étape qui a échoué (base, photos, envoi Drive…).
+
+Réglages dans le `.env` du serveur :
+```
+BACKUP_NOTIFY_EMAIL=ton@email.com
+BACKUP_TELEGRAM_SCRIPT=/usr/local/bin/telegram-alert.sh
+```
+- **Telegram** utilise ton script `telegram-alert.sh` existant (token et chat
+  id restent dans ce script, jamais dans le dépôt). Script absent : pas de
+  message Telegram, la sauvegarde continue.
+- **E-mail** utilise la commande `mail` (paquet `mailutils` et Postfix, déjà
+  installés pour tes alertes de sécurité). Si les e-mails n'arrivent pas, c'est
+  souvent que l'hébergeur bloque le port 25 en sortie : configure alors
+  Postfix pour passer par le SMTP de `cabinet-aclog.com` (relais
+  authentifié, port 587).
+
+Test : `bash deploy/backup.sh`. Tu dois recevoir le message de réussite sur
+les deux canaux.
+
 **Récupérer une sauvegarde depuis le Drive** (sur le VPS ou un nouveau
 serveur où `katikati-chiffre` est configuré avec les mêmes mots de passe) :
 ```bash
