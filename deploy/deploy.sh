@@ -46,6 +46,9 @@ fi
 
 if [[ "${1:-}" == "--first" ]]; then
   echo "==> Données de référence (seed)"
+  # Rebuild explicite : `run` réutiliserait sinon une ancienne image du seed
+  # (rapide, l'étape de build de l'API est déjà en cache).
+  "${COMPOSE[@]}" --profile seed build seed
   "${COMPOSE[@]}" --profile seed run --rm seed
 fi
 
