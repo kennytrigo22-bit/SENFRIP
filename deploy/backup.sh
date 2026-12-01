@@ -12,7 +12,17 @@ BACKUP_DIR="${BACKUP_DIR:-$HOME/backups}"
 KEEP_DAYS="${KEEP_DAYS:-14}"
 STAMP="$(date +%Y-%m-%d_%H%M)"
 
-set -a; source .env; set +a
+# Lit seulement les variables utiles, sans exécuter le .env avec bash : une
+# valeur contenant un espace (ex. DEXCHANGE_SIGNATURE=DSMS SN) y serait prise
+# pour une commande. Guillemets éventuels retirés.
+env_get() {
+  local v
+  v="$(grep -E "^$1=" .env | tail -1 | cut -d= -f2- | tr -d '\r')"
+  v="${v#\"}"; v="${v%\"}"; v="${v#\'}"; v="${v%\'}"
+  printf '%s' "$v"
+}
+POSTGRES_USER="$(env_get POSTGRES_USER)"
+POSTGRES_DB="$(env_get POSTGRES_DB)"
 mkdir -p "$BACKUP_DIR"
 
 echo "[$STAMP] Dump PostgreSQL"

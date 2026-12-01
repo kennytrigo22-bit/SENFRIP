@@ -11,7 +11,17 @@
 set -euo pipefail
 
 cd "$(dirname "$0")/.."
-set -a; source .env; set +a
+# Lit seulement les variables utiles, sans exécuter le .env avec bash : une
+# valeur contenant un espace (ex. DEXCHANGE_SIGNATURE=DSMS SN) y serait prise
+# pour une commande. Guillemets éventuels retirés.
+env_get() {
+  local v
+  v="$(grep -E "^$1=" .env | tail -1 | cut -d= -f2- | tr -d '\r')"
+  v="${v#\"}"; v="${v%\"}"; v="${v#\'}"; v="${v%\'}"
+  printf '%s' "$v"
+}
+POSTGRES_USER="$(env_get POSTGRES_USER)"
+POSTGRES_DB="$(env_get POSTGRES_DB)"
 COMPOSE=(docker compose -f docker-compose.prod.yml)
 
 FILTER="(\"emailVerifiedAt\" IS NULL OR (phone IS NOT NULL AND \"phoneVerifiedAt\" IS NULL)) AND \"isAdmin\" = false AND \"googleId\" IS NULL"
